@@ -10,7 +10,7 @@
 
 Запуск з кореня репозиторію:
     python reanalysis/segment_analysis.py                  # лише група B → reanalysis/out/
-    python reanalysis/segment_analysis.py --with-engines   # B + «Двигуни» → reanalysis/out_with_engines/
+    python reanalysis/segment_analysis.py --with-engines   # B + «Двигуни» + фільтри й паси для тракторів → reanalysis/out_with_engines/
 
 Двигуни в файлі — окрема група 3-го рівня, спільна для тракторів і комбайнів.
 Розділити їх за даними файлу не можна (див. engine_prefix_tag): основні деталі
@@ -55,8 +55,12 @@ SYSTEMS = [  # (регулярний вираз по рівню 1, назва с
     (r"^Головка блоку", "Двигун: головка блоку", "Двигун"),
     (r"^Паливна апаратура", "Двигун: паливна апаратура", "Двигун"),
     (r"^З/Ч двигунів", "Двигун: інші з/ч", "Двигун"),
+    # «Фільтри для тракторів» і «Паси для тракторів» лежать у групах 3-го рівня «Фільтри» / «Паси» (лише з --with-engines)
+    (r"^Фільтри для тракторів", "Фільтри для тракторів", "Фільтри й паси"),
+    (r"^Паси для тракторів", "Паси для тракторів", "Фільтри й паси"),
 ]
 SCOPE_LABEL = "група B"
+TRACTOR_CONSUMABLES = ["Фільтри для тракторів", "Паси для тракторів"]  # рівень 1 у групах «Фільтри» / «Паси»
 
 CC_FAMILY = {
     11: "11 ТО й витратні",
@@ -141,7 +145,9 @@ def load(source: Path, with_engines: bool = False) -> tuple[pd.DataFrame, pd.Dat
     raw = pd.read_excel(source)
     cols = list(raw.columns)
     groups = {"Трактори", "Двигуни"} if with_engines else {"Трактори"}
-    b = raw[raw["Номенклатурна гр 3 рівень"].astype(str).str.strip().isin(groups)].copy()
+    lvl1_extra = set(TRACTOR_CONSUMABLES) if with_engines else set()
+    b = raw[raw["Номенклатурна гр 3 рівень"].astype(str).str.strip().isin(groups)
+            | raw["Номенклатурна гр 1 рівень"].astype(str).str.strip().isin(lvl1_extra)].copy()
     b = b.reset_index(drop=True)
     is_engine = (b["Номенклатурна гр 3 рівень"].astype(str).str.strip() == "Двигуни").values
     tags = engine_prefix_tag(b["Назва"])
@@ -430,12 +436,12 @@ def chart_heatmap(idx: pd.DataFrame, path: Path, title: str, note: str):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", default=str(ROOT / "inputs" / "12_11_2024_140029.xlsx"))
-    ap.add_argument("--with-engines", action="store_true", help="додати групу «Двигуни»")
+    ap.add_argument("--with-engines", action="store_true", help="додати «Двигуни», фільтри й паси для тракторів")
     args = ap.parse_args()
     global OUT, SCOPE_LABEL
     if args.with_engines:
         OUT = OUT.parent / "out_with_engines"
-        SCOPE_LABEL = "B + двигуни"
+        SCOPE_LABEL = "B + двигуни, фільтри й паси"
     OUT.mkdir(parents=True, exist_ok=True)
 
     attr, S, H = load(Path(args.source), args.with_engines)
@@ -518,17 +524,37 @@ def main():
                     (store_u if measure == "штуки" else store_v)[gname] = avg
     seas = pd.DataFrame(seas_rows)
     seas.to_csv(OUT / "seasonality_by_segment.csv", index=False, encoding="utf-8-sig")
-    all_u = seasonal_indices(S, None, cohort).loc["середнє"]
-    all_v = seasonal_indices(S, attr["price"], cohort).loc["середнє"]
+    all_u_t = seasonal_indices(S, None, cohort)
+    all_v_t = seasonal_indices(S, attr["price"], cohort)
+    all_u, all_v = all_u_t.loc["середнє"], all_v_t.loc["середнє"]
     extra = []
-    for measure, avg in (("штуки", all_u), ("вартість", all_v)):
+    for measure, avg, tbl in (("штуки", all_u, all_u_t), ("вартість", all_v, all_v_t)):
         rec = dict(dimension="all", segment=f"Усе: {SCOPE_LABEL}", measure=measure, cohort_sku=int(cohort.sum()),
                    annual_units_fy24=float(S.loc[cohort, f24].sum().sum()), peak_month=avg.idxmax(),
                    peak_index=round(avg.max(), 2), jan_mar_share_pct=round(100 * avg[["січ", "лют", "бер"]].sum() / 12, 1),
                    summer_jun_aug_share_pct=round(100 * avg[["чер", "лип", "сер"]].sum() / 12, 1))
         rec.update({f"idx_{m}": round(avg[m], 3) for m in FY_MONTHS})
+        rec.update({f"FY{y}_{m}": round(tbl.loc[f'FY{y}', m], 3) for y in (2022, 2023, 2024) for m in FY_MONTHS})
         extra.append(rec)
     seas = pd.concat([seas, pd.DataFrame(extra)], ignore_index=True)
+
+    # Помісячні ряди сегментів (усі SKU і стала когорта; штуки й вартість) — для графіків сторінки 3a
+    mon_rows = []
+    labels = [str(p) for p in S.columns]
+    V = S.mul(attr["price"], axis=0)
+    seg_dims = [("all", pd.Series(f"Усе: {SCOPE_LABEL}", index=attr.index)), ("system", attr["system"]),
+                ("cc_family", attr["cc_family"]), ("price_band", attr["price_band"]), ("series", attr["series"])]
+    for dim, keycol in seg_dims:
+        for gname in sorted(keycol.unique()):
+            sel = keycol == gname
+            for base, mask in (("all", sel), ("cohort", sel & cohort)):
+                if mask.sum() == 0:
+                    continue
+                for measure, X in (("штуки", S), ("вартість", V)):
+                    vals = X[mask].sum(axis=0, min_count=1).fillna(0).round(1).tolist()
+                    mon_rows.append(dict(dimension=dim, segment=gname, base=base, measure=measure,
+                                         sku=int(mask.sum()), **dict(zip(labels, vals))))
+    pd.DataFrame(mon_rows).to_csv(OUT / "monthly_by_segment.csv", index=False, encoding="utf-8-sig")
     seas.to_csv(OUT / "seasonality_by_segment.csv", index=False, encoding="utf-8-sig")
     summary["group_jan_mar_share_units_pct"] = round(100 * all_u[["січ", "лют", "бер"]].sum() / 12, 1)
     summary["group_jan_mar_share_value_pct"] = round(100 * all_v[["січ", "лют", "бер"]].sum() / 12, 1)
@@ -669,8 +695,19 @@ def main():
             "value_fy24": round(float(e["v24"].sum()), 0),
             "share_of_scope_value_pct": round(100 * e["v24"].sum() / attr["v24"].sum(), 1),
             "share_of_scope_units_pct": round(100 * e["u24"].sum() / attr["u24"].sum(), 1),
-            "b_value_fy24": round(float(attr.loc[~attr["is_engine"], "v24"].sum()), 0),
+            "b_value_fy24": round(float(attr.loc[attr["sys_class"].ne("Двигун") & attr["sys_class"].ne("Фільтри й паси"), "v24"].sum()), 0),
             "tags": by_tag["SKU"].to_dict(),
+        }
+    fb = attr[attr["sys_class"] == "Фільтри й паси"]
+    if len(fb):
+        summary["filters_belts"] = {
+            "sku": int(len(fb)),
+            "by_type": fb.groupby("system")["sku"].size().to_dict(),
+            "units_fy24": float(fb["u24"].sum()),
+            "value_fy24": round(float(fb["v24"].sum()), 0),
+            "share_of_scope_value_pct": round(100 * fb["v24"].sum() / attr["v24"].sum(), 1),
+            "share_of_scope_units_pct": round(100 * fb["u24"].sum() / attr["u24"].sum(), 1),
+            "cc_counts": {str(k): int(v) for k, v in fb["cc"].value_counts().items()},
         }
     attr.drop(columns=["pack"]).to_csv(OUT / "sku_segments.csv", index=False, encoding="utf-8-sig")
     (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2, default=float), encoding="utf-8")

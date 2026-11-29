@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Завдання 1: сезонність і прогноз</title>
 <link rel="stylesheet" href="assets/style.css">
+<style>
+  table.heat td.c { text-align: center; padding: 6px 4px; font-variant-numeric: tabular-nums; border: 2px solid var(--surface); min-width: 2.9rem; }
+  table.heat th.c { text-align: center; }
+  table.heat tr.total td { font-weight: 700; }
+  .verdict { display: inline-block; font-size: .74rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .verdict.ok { color: var(--given); background: var(--given-soft); }
+  .verdict.part { color: var(--assume); background: var(--assume-soft); }
+  .verdict.no { color: var(--warn); background: var(--warn-soft); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82rem; color: var(--muted); margin: 6px 0 10px; }
+  .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--border); }
+</style>
 </head>
 <body data-page="seasonality">
 <div id="top"></div>
@@ -13,17 +24,22 @@
 <h1>Завдання 1 · Сезонність і прогноз попиту <span class="tag pts">10 балів</span></h1>
 <p class="lead">«Проаналізувати сезонність попиту … Оцініть прогнозне значення попиту для номенклатурної групи» (с. 5 кейсу). Для нас: <b>трактори, B</b>.</p>
 
+<div class="callout given">
+  <p><span class="tag given">оновлено після проміжного захисту</span> Сезонність тепер рахується <b>окремо за типом деталі</b> (система трактора, критичність, ціна), <b>у штуках і у вартості</b>. Кожен висновок перевірено на повторюваність у кожному з трьох років. Причину піку перевірено на зовнішніх джерелах: це <b>міжсезонний ремонт</b>, а не посівна. Висновок словами: <a href="../conclusions/сезонність-попиту.md">conclusions/сезонність-попиту.md</a>. Увесь переаналіз: <a href="5_reanalysis.html">5_reanalysis.html</a>.</p>
+</div>
+
 <h2>Що потрібно зробити</h2>
 <ol class="steps-list">
-  <li><b>Подивитися історію:</b> 36 повних місяців продажів (листопад 2021 — жовтень 2024), по групі, серіях і критичності CC.</li>
-  <li><b>Відокремити ріст каталогу від росту попиту:</b> порівняти всі позиції зі сталою когортою з повною історією.</li>
-  <li><b>Порахувати сезонні індекси:</b> у скільки разів місяць перевищує середній місяць року, усереднивши бюджетні роки.</li>
-  <li><b>Спрогнозувати FY2025</b> (листопад 2024 — жовтень 2025): рівень року × сезонний індекс місяця.</li>
-  <li><b>Перевірити прогноз на минулому:</b> прогнозувати FY2024 лише за даними до нього й порахувати похибку.</li>
+  <li><b>Подивитися історію:</b> 36 повних місяців продажів (листопад 2021 — жовтень 2024), у штуках і у вартості (штуки × прайс), по групі та за типом деталі.</li>
+  <li><b>Відокремити ріст каталогу від росту попиту:</b> сезонні індекси рахуємо на сталій когорті з повною історією.</li>
+  <li><b>Порахувати сезонні індекси:</b> у скільки разів місяць перевищує середній місяць свого бюджетного року; окремо для систем, класів критичності й цін.</li>
+  <li><b>Перевірити стабільність:</b> чи повторюється кожна особливість у всіх трьох роках.</li>
+  <li><b>Пояснити причину піку</b> зовнішніми джерелами, а не здогадкою.</li>
+  <li><b>Спрогнозувати FY2025</b> (листопад 2024 — жовтень 2025) і <b>перевірити прогноз на минулому</b>.</li>
 </ol>
 
 <div class="callout assume">
-  <p><span class="tag assume">що передаємо далі</span> Завдання 2 потребує <b>попит за період L+R</b> (від замовлення до наступної поставки). Його дають саме сезонні індекси: замовлення в січні захищає лютий — березень, тож потрібен більший запас. Див. <a href="3b_service_coeff.html">завдання 2</a>.</p>
+  <p><span class="tag assume">що передаємо далі</span> Завдання 2 потребує <b>попит за період L+R</b> (від замовлення до наступної поставки). Його дають сезонні індекси <b>класу деталі</b>, а не один груповий: замовлення в листопаді захищає лютневий пік, а для електрики й кабіни потрібен ще запас на квітень–травень і вересень. Див. <a href="3b_service_coeff.html">завдання 2</a>.</p>
 </div>
 
 <div class="tool">
@@ -31,6 +47,11 @@
   <h3>Дослідник сезонності</h3>
   <div class="controls">
     <label class="field">Що показувати<select id="dim"></select></label>
+    <div class="field">Міра
+      <div class="seg" id="measure">
+        <button data-m="v" class="on">Вартість</button>
+        <button data-m="u">Штуки</button>
+      </div></div>
     <div class="field">Вигляд
       <div class="seg" id="view">
         <button data-v="line" class="on">36 місяців</button>
@@ -43,22 +64,76 @@
   <p class="small muted" id="chart1-note"></p>
 </div>
 
+<div class="tool">
+  <span class="tool-badge">Інструмент 2</span>
+  <h3>Карта сезонності за типом деталі</h3>
+  <p class="small muted">Середній сезонний індекс за FY2022–FY2024 на сталій когорті. Наведіть курсор на клітинку, щоб побачити значення кожного року.</p>
+  <div class="controls">
+    <div class="field">Розріз
+      <div class="seg" id="hdim">
+        <button data-d="Укрупнені групи" class="on">Укрупнено</button>
+        <button data-d="Система трактора">Система</button>
+        <button data-d="Критичність (Critical Code)">Критичність</button>
+        <button data-d="Ціна за одиницю">Ціна</button>
+        <button data-d="Серія">Серія</button>
+        <button data-d="Двигуни (окрема група; частина попиту — від комбайнів)">Двигуни</button>
+        <button data-d="Фільтри й паси для тракторів (окремі групи файлу)">Фільтри й паси</button>
+      </div></div>
+    <div class="field">Міра
+      <div class="seg" id="hmeasure">
+        <button data-m="v" class="on">Вартість</button>
+        <button data-m="u">Штуки</button>
+      </div></div>
+  </div>
+  <div class="legend-row"><span><i class="sw" style="background:var(--c1)"></i>нижче середнього місяця</span><span><i class="sw" style="background:var(--surface)"></i>≈ 1,00</span><span><i class="sw" style="background:var(--c2)"></i>вище середнього</span></div>
+  <div class="tbl-wrap"><table class="heat" id="heat"></table></div>
+  <p class="small muted" id="heat-note"></p>
+</div>
+
 <h2>Що видно з графіків</h2>
 <ul id="insights"></ul>
 
+<h2>Чому пік у лютому</h2>
+<p>Попередня версія пояснювала пік «підготовкою до сівби». Це неточно. Посівна — це березень–травень, коли техніка вже в полі. Пік продажів настає <b>раніше</b>: у лютому, і росте вже з січня. Узимку, поки техніка стоїть, господарства її ремонтують і готують до весни.</p>
+<div class="tbl-wrap"><table>
+<thead><tr><th>Факт</th><th>Що він пояснює</th><th>Джерело</th></tr></thead>
+<tbody>
+<tr><td>Посівна ранніх ярих стартує в середині березня: 14.03.2024 — 14 областей і 128 тис. га; 13.03.2025 — 15 областей</td><td>Лютневий пік передує посівній</td><td><a href="https://interfax.com/newsroom/top-stories/100455/" target="_blank" rel="noopener">Interfax</a>, <a href="https://www.kmu.gov.ua/en/news/248890921" target="_blank" rel="noopener">КМУ</a>, <a href="https://www.rada.gov.ua/en/print/247506.html" target="_blank" rel="noopener">ВРУ</a></td></tr>
+<tr><td>Узимку в господарствах триває ремонт техніки й приведення її в готовність до весняно-польових робіт; сезонне ТО — при переході на весняно-літній період</td><td>Січень–лютий — пік ремонту, отже й замовлення запчастин</td><td><a href="https://elar.tsatu.edu.ua/bitstreams/c42b105e-7e69-4198-94ca-216109376aec/download" target="_blank" rel="noopener">ТДАТУ</a></td></tr>
+<tr><td>Навесні 2022 року через вторгнення бракувало пального: лише ~1/5 великих агропідприємств мали його досить для сівби</td><td>Березень FY2022 провалився — рік нетиповий</td><td><a href="https://archive.kyivpost.com/ukraine-politics/as-ukraine-sowing-season-starts-fuel-shortages-threaten-food-supply.html" target="_blank" rel="noopener">Kyiv Post</a>, <a href="https://fastmarkets.com/insights/ukraine-planting-outlooks-slashed-amid-russia-invasion" target="_blank" rel="noopener">Fastmarkets</a></td></tr>
+<tr><td>Імпорт нових тракторів у штуках різко впав; аграрії обережні з оновленням парку й ремонтують наявну техніку</td><td>Парк старіє — ремонтів і запчастин більше; узгоджується з ростом ~27% на рік</td><td><a href="https://forbes.ua/news/ukraina-torik-rizko-skorotivsya-import-silgosptekhniki-kritichna-situatsiya-z-traktorami-28032024-20199" target="_blank" rel="noopener">Forbes.ua</a>, <a href="https://ukragroconsult.com/news/cherez-vijnu-ukrayinsyki-agrariyi-z-oberezhnistyu-pidhodyaty-do-pytannya-onovlennya-s-g-tehniky/" target="_blank" rel="noopener">УкрАгроКонсалт</a></td></tr>
+</tbody></table></div>
+<p class="small muted">Дані самі причину не доводять, але узгоджуються з нею: пік до посівної, найгостріший пік — у вузлів, які перебирають у плановому ремонті, а частина деталей поломок у полі має другу хвилю в сезон роботи (таблиця нижче).</p>
+
+<h2>Які відмінності повторюються щороку</h2>
+<p class="small muted">Індекс у вартості на сталій когорті. «Стійко» — особливість є в усіх трьох роках; «частково» — у двох; «не підтверджено» — в одному або жодному.</p>
+<div class="tbl-wrap"><table id="stab">
+<thead><tr><th>Сегмент</th><th>Особливість</th><th class="num">FY2022</th><th class="num">FY2023</th><th class="num">FY2024</th><th>Висновок</th></tr></thead><tbody></tbody></table></div>
+
 <div class="callout warn">
-  <b>Обережно з висновками.</b> Це лише 3 бюджетні роки, тобто по 3 спостереження на кожен місяць. Індекс одного місяця може «стрибати» (лютий і березень міняються місцями: у FY2022 піком був лютий, у FY2023 — березень). Надійніше говорити про <b>лютий + березень разом</b> або про «зимово-весняний сезон».
-  Ще до сезонності додається <b>тренд</b>: річні продажі зростають, і частину росту дає розширення каталогу, а не попит. Тому порівнюємо також сталу когорту.
+  <b>Обережно з висновками.</b> Це лише 3 бюджетні роки, тобто по 3 спостереження на кожен місяць. Один з них, <b>FY2022, воєнний</b>: березень 2022 провалився через вторгнення й нестачу пального. Відмінності між сегментами менші, ніж спільний лютневий пік. Тому для кожної відмінності вище вказано, у скількох роках вона повторюється.
+  Рахуйте пік <b>у вартості</b>: у штуках березень виглядає майже як лютий, бо в березні купують більше дрібних деталей. Для запасу важливі гроші.
 </div>
 
 <h2>Серії: де сезонність найсильніша</h2>
 <div class="tbl-wrap"><table id="series-seas">
-<thead><tr><th>Серія</th><th class="num">Продано FY2024, од.</th><th class="num">Лют + бер, частка року</th><th class="num">Пік (середній індекс)</th></tr></thead><tbody></tbody></table></div>
-<p class="small muted">Якщо все було б рівномірно, лютий + березень становили б 16,7% року (2 з 12 місяців). Малі серії (9-ї, 7-ї, «інші») продають десятки або сотні одиниць на рік, тому їхні індекси дуже шумні, і робити з них висновки не можна.</p>
+<thead><tr><th>Серія</th><th class="num">Продано FY2024, од.</th><th class="num">Частка вартості FY2024</th><th class="num">Січ–бер, частка року (вартість)</th><th class="num">Пік (середній індекс, вартість)</th></tr></thead><tbody></tbody></table></div>
+<p class="small muted">Якщо все було б рівномірно, січень–березень становили б 25% року (3 з 12 місяців). Малі серії (9-ї, 7-ї, «інші») продають десятки або сотні одиниць на рік, тому їхні індекси дуже шумні, і робити з них висновки не можна.</p>
+
+<h3>Двигуни</h3>
+<div class="callout">
+  <p id="eng-note"></p>
+</div>
+
+<h3>Фільтри й паси для тракторів</h3>
+<div class="callout">
+  <p id="fb-note"></p>
+</div>
 
 <div class="tool">
-  <span class="tool-badge">Інструмент 2</span>
+  <span class="tool-badge">Інструмент 3</span>
   <h3>Прогноз FY2025 і перевірка на минулому</h3>
+  <div class="callout warn small"><b>Цей прогноз ще не перероблено.</b> Він у штуках і з одним груповим профілем. Після переаналізу його треба перерахувати у вартості, з профілями класів деталей і з методом Кростона для рідкісних позицій (див. <a href="5_reanalysis.html#redo">що переробити</a>).</div>
   <p>Модель: <code>прогноз місяця = рівень року × індекс місяця / 12</code>. Рівень наступного року = попередній рік × (1 + ріст). Ріст — головне припущення; його кейс не задає.</p>
   <div class="controls">
     <label class="field">Основа індексів
@@ -82,16 +157,18 @@
 <div class="grid g2">
   <div class="card"><h3>Мінімум для оцінки</h3>
     <ul>
-      <li>Графік 36 місяців і висновок про сезонність (піки, провали).</li>
-      <li>Сезонні індекси групи (і за серіями, якщо потрібно).</li>
+      <li>Графік 36 місяців і висновок про сезонність (піки, провали) — у штуках і у вартості.</li>
+      <li>Сезонні індекси групи та за класами деталей, із перевіркою стабільності по роках.</li>
       <li>Прогноз FY2025 по місяцях і сума за рік.</li>
       <li>Прозоре припущення про ріст і похибка перевірки на минулому.</li>
     </ul></div>
   <div class="card"><h3>Що пояснити словами</h3>
     <ul>
-      <li>Чому саме лютий — березень: підготовка до сівби (гіпотеза, її треба підтвердити, а не стверджувати).</li>
+      <li>Чому саме лютий: міжсезонний ремонт техніки перед посівною, яка стартує в середині березня (з джерелами вище).</li>
+      <li>Чим відрізняються типи деталей: плановий ремонт — гострий зимовий пік; поломки в полі — друга хвиля в сезон; задній міст — листопад.</li>
+      <li>Чому FY2022 нетиповий (війна) і чому пік рахуємо у вартості.</li>
       <li>Скільки росту — це нові позиції, а скільки — попит.</li>
-      <li>Чому прогноз для окремої позиції ненадійний: понад 90% позицій з продажами нерегулярні (клас Z), тому ми прогнозуємо групу й серії.</li>
+      <li>Чому прогноз для окремої позиції ненадійний: більшість позицій мають переривчастий попит, тому прогнозуємо групу й класи.</li>
     </ul></div>
 </div>
 
@@ -99,6 +176,7 @@
 </main>
 <script src="data/summary.js"></script>
 <script src="data/monthly.js"></script>
+<script src="data/seasonality_v2.js"></script>
 <script src="assets/charts.js"></script>
 <script src="assets/common.js"></script>
 <script>
@@ -106,86 +184,169 @@
   var M = AGRO.monthly, MN = ['лис', 'гру', 'січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов'];
   var FYS = ['FY2022', 'FY2023', 'FY2024'];
   var fmt = U.fmtInt;
+  var Z = AGRO.seas2, SEG = {};
+  Z.segs.forEach(function (s) { SEG[s.key] = s; });
 
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function fyOf(v, k) { return v.slice(k * 12, k * 12 + 12); }
   function seasonal(v) {
-    var per = [0, 1, 2].map(function (k) { var a = fyOf(v, k), m = sum(a) / 12; return a.map(function (x) { return x / m; }); });
+    var per = [0, 1, 2].map(function (k) { var a = fyOf(v, k), m = sum(a) / 12; return a.map(function (x) { return m > 0 ? x / m : 0; }); });
     var mean = MN.map(function (_, i) { return (per[0][i] + per[1][i] + per[2][i]) / 3; });
     return { per: per, mean: mean };
   }
   function r2(x) { return Math.round(x * 100) / 100; }
-
-  /* варіанти вибору */
-  var dimSel = U.el('dim'), opts = [['all', 'Усі позиції B'], ['cohort', 'Стала когорта (8 295 позицій з повною історією)']];
-  Object.keys(M.by_series).forEach(function (s) { opts.push(['s:' + s, 'Серія: ' + s]); });
-  Object.keys(M.by_cc).forEach(function (c) { if (M.cc_sku_n[c] >= 100) opts.push(['c:' + c, 'CC ' + c + (U.CC[c] ? ' · ' + U.CC[c][0] : '')]); });
-  dimSel.innerHTML = opts.map(function (o) { return '<option value="' + U.esc(o[0]) + '">' + U.esc(o[1]) + '</option>'; }).join('');
-  function seriesFor(key) {
-    if (key === 'all') return M.all; if (key === 'cohort') return M.cohort;
-    if (key.indexOf('s:') === 0) return M.by_series[key.slice(2)];
-    return M.by_cc[key.slice(2)];
+  function moneyFmt(x) { return x >= 1e6 ? U.fmt2(x / 1e6) + ' млн' : fmt(Math.round(x / 1000)) + ' тис.'; }
+  function onSeg(id, attr, cb) {
+    U.el(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+      cb(b.getAttribute(attr));
+    });
   }
 
-  var view = 'line';
+  /* ---------- Інструмент 1 ---------- */
+  var dimSel = U.el('dim'), groups = [];
+  Z.segs.forEach(function (s) { if (groups.indexOf(s.group) < 0) groups.push(s.group); });
+  dimSel.innerHTML = groups.map(function (g) {
+    return '<optgroup label="' + U.esc(g) + '">' + Z.segs.filter(function (s) { return s.group === g; }).map(function (s) {
+      return '<option value="' + U.esc(s.key) + '">' + U.esc(s.label) + ' (' + fmt(s.all.sku) + ' SKU)</option>';
+    }).join('') + '</optgroup>';
+  }).join('');
+
+  var view = 'line', meas = 'v';
   function draw1() {
-    var key = dimSel.value, v = seriesFor(key), el = U.el('chart1'), S = seasonal(v);
-    var labels = M.months.map(U.monthLabel), note = '';
+    var s = SEG[dimSel.value], v = s.all[meas], c = s.cohort ? s.cohort[meas] : v, el = U.el('chart1');
+    var S = seasonal(c), unit = meas === 'v' ? 'вартість на місяць (прайс)' : 'од. на місяць', yf = meas === 'v' ? function (x) { return moneyFmt(x); } : fmt;
+    var labels = Z.months.map(U.monthLabel), note = '';
     if (view === 'line') {
-      var series = [{ name: dimSel.options[dimSel.selectedIndex].text, values: v, color: '--c1' }];
-      if (key === 'all') series.push({ name: 'Стала когорта (8 295 позицій)', values: M.cohort, color: '--c2', dash: true });
-      var shade = []; [0, 1, 2].forEach(function (k) { shade.push([k * 12 + 3, k * 12 + 4]); });
-      Charts.line(el, { labels: labels, series: series, yFormat: fmt, yTitle: 'од. на місяць', height: 330, shade: shade, xRotate: true, maxXLabels: 18 });
-      note = 'Жовтим підсвічено лютий–березень кожного бюджетного року. Для «усіх позицій» пунктир — стала когорта: різниця між лініями показує вплив появи нових позицій у каталозі.';
+      var series = [{ name: s.label + ': усі позиції', values: v, color: '--c1' }];
+      if (s.cohort) series.push({ name: 'Стала когорта (' + fmt(s.cohort.sku) + ' SKU)', values: c, color: '--c2', dash: true });
+      var shade = []; [0, 1, 2].forEach(function (k) { shade.push([k * 12 + 2, k * 12 + 4]); });
+      Charts.line(el, { labels: labels, series: series, yFormat: yf, yTitle: unit, height: 330, shade: shade, xRotate: true, maxXLabels: 18 });
+      note = 'Жовтим підсвічено січень–березень кожного бюджетного року. Пунктир — стала когорта: різниця між лініями показує вплив появи нових позицій у каталозі.' +
+        (meas === 'v' ? ' Вартість = штуки × поточний прайс (валюта не вказана), тобто відносна вага, а не виручка.' : '');
     } else if (view === 'overlay') {
       var cols = ['--c6', '--c2', '--c1'];
-      Charts.line(el, { labels: MN, series: FYS.map(function (n, k) { return { name: n + ' (' + fmt(sum(fyOf(v, k))) + ' од.)', values: fyOf(v, k), color: cols[k] }; }),
-        yFormat: fmt, yTitle: 'од. на місяць', height: 330 });
-      note = 'Бюджетний рік починається в листопаді. Лінії одного й того ж місяця різних років зіставляють рівні: зростання між роками видно за різницею висоти ліній.';
+      Charts.line(el, { labels: MN, series: FYS.map(function (n, k) { return { name: n + (k === 0 ? ' (війна з 24.02.2022)' : '') + ' — ' + (meas === 'v' ? moneyFmt(sum(fyOf(v, k))) : fmt(sum(fyOf(v, k))) + ' од.'), values: fyOf(v, k), color: cols[k] }; }),
+        yFormat: yf, yTitle: unit, height: 330 });
+      note = 'Бюджетний рік починається в листопаді. Різниця висоти ліній показує ріст між роками.';
     } else {
       var cols2 = ['--c6', '--c2', '--c1'];
       var ser = FYS.map(function (n, k) { return { name: n, values: S.per[k].map(r2), color: cols2[k], width: 1.4 }; });
       ser.push({ name: 'Середній індекс', values: S.mean.map(r2), color: '--c5', width: 3.2 });
       Charts.line(el, { labels: MN, series: ser, yFormat: function (x) { return U.fmt2(x); }, yTitle: 'індекс', height: 330, refY: 1 });
-      note = 'Індекс 1,0 = середній місяць року (пунктир). Індекс 1,8 означає «у 1,8 раза більше за середній місяць». Середнє 12 індексів кожного року дорівнює 1.';
+      note = 'Індекси на сталій когорті. 1,0 = середній місяць свого року (пунктир); 1,8 означає «у 1,8 раза більше за середній місяць». Кожен рік нормовано окремо, тож ріст між роками не зсуває індекси.';
     }
     U.el('chart1-note').textContent = note;
     var tot = FYS.map(function (_, k) { return sum(fyOf(v, k)); });
     var top = S.mean.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return b[0] - a[0]; });
-    var fm = (S.mean[3] + S.mean[4]) / 12;
+    var jm = (S.mean[2] + S.mean[3] + S.mean[4]) / 12, fm = (S.mean[3] + S.mean[4]) / 12;
     U.el('facts').innerHTML =
       '<div class="card kpi"><div class="v">' + MN[top[0][1]] + ' · ' + U.fmt2(top[0][0]) + '</div><div class="l">найвищий середній індекс (потім ' + MN[top[1][1]] + ' · ' + U.fmt2(top[1][0]) + ')</div></div>' +
-      '<div class="card kpi"><div class="v">' + U.pct(fm, 1) + '</div><div class="l">частка лютого й березня в річних продажах (рівномірно було б 16,7%)</div></div>' +
-      '<div class="card kpi"><div class="v">' + (tot[0] > 0 ? '+' + U.pct(tot[2] / tot[0] - 1, 0) : '—') + '</div><div class="l">зміна FY2022 → FY2024 (' + fmt(tot[0]) + ' → ' + fmt(tot[2]) + ' од.)</div></div>';
+      '<div class="card kpi"><div class="v">' + U.pct(jm, 1) + '</div><div class="l">частка січня–березня в році (рівномірно було б 25%); лютий + березень — ' + U.pct(fm, 1) + '</div></div>' +
+      '<div class="card kpi"><div class="v">' + (tot[0] > 0 ? (tot[2] >= tot[0] ? '+' : '') + U.pct(tot[2] / tot[0] - 1, 0) : '—') + '</div><div class="l">зміна FY2022 → FY2024, ' + (meas === 'v' ? 'вартість (' + moneyFmt(tot[0]) + ' → ' + moneyFmt(tot[2]) + ')' : 'штуки (' + fmt(tot[0]) + ' → ' + fmt(tot[2]) + ')') + '</div></div>';
   }
-  U.el('view').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return;
-    view = b.getAttribute('data-v');
-    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
-    draw1();
-  });
+  onSeg('view', 'data-v', function (x) { view = x; draw1(); });
+  onSeg('measure', 'data-m', function (x) { meas = x; draw1(); });
   dimSel.addEventListener('input', draw1);
 
-  /* висновки */
-  var A = seasonal(M.all), Cc = seasonal(M.cohort);
-  var gAll = [sum(fyOf(M.all, 1)) / sum(fyOf(M.all, 0)) - 1, sum(fyOf(M.all, 2)) / sum(fyOf(M.all, 1)) - 1];
-  var gCo = [sum(fyOf(M.cohort, 1)) / sum(fyOf(M.cohort, 0)) - 1, sum(fyOf(M.cohort, 2)) / sum(fyOf(M.cohort, 1)) - 1];
+  /* ---------- Інструмент 2: теплова карта ---------- */
+  var hgroup = 'Укрупнені групи', hmeas = 'v';
+  var BROAD_SPLIT = { 'broad:Машина стоїть (CC 12/13, 14)': 1, 'broad:Дешеві (до 50 за од.)': 1 };  /* межі підгруп: система / критичність / ціна */
+  function heatBg(x) {
+    if (x >= 1) return 'color-mix(in srgb, var(--c2) ' + Math.min(85, (x - 1) / 1.3 * 85).toFixed(0) + '%, var(--surface))';
+    return 'color-mix(in srgb, var(--c1) ' + Math.min(70, (1 - x) / 0.6 * 70).toFixed(0) + '%, var(--surface))';
+  }
+  function drawHeat() {
+    var rows = Z.segs.filter(function (s) { return s.group === hgroup && s.cohort; });
+    if (hgroup === 'Система трактора' || hgroup === 'Серія') rows.sort(function (a, b) { return seasonal(b.cohort[hmeas]).mean[3] - seasonal(a.cohort[hmeas]).mean[3]; });
+    var outside = hgroup.indexOf('Двигуни') === 0 || hgroup.indexOf('Фільтри') === 0;
+    var total = outside ? null : SEG['all:Усе: група B'];
+    var h = '<thead><tr><th>' + (hmeas === 'v' ? 'Вартість' : 'Штуки') + '</th>' + MN.map(function (m) { return '<th class="c">' + m + '</th>'; }).join('') + '<th class="num">Січ–бер</th><th class="num">Чер–сер</th></tr></thead><tbody>';
+    function row(s, cls) {
+      var S = seasonal(s.cohort[hmeas]);
+      var sep = hgroup === 'Укрупнені групи' && BROAD_SPLIT[s.key] ? ' style="border-top:3px solid var(--border)"' : '';
+      return '<tr class="' + (cls || '') + '"' + sep + '><td>' + U.esc(s.label) + ' <span class="small muted">· ' + fmt(s.cohort.sku) + '</span></td>' +
+        S.mean.map(function (x, i) {
+          var t = s.label + ' · ' + MN[i] + ': середнє ' + U.fmt2(x) + ' | FY2022 ' + U.fmt2(S.per[0][i]) + ' · FY2023 ' + U.fmt2(S.per[1][i]) + ' · FY2024 ' + U.fmt2(S.per[2][i]);
+          return '<td class="c" style="background:' + heatBg(x) + '" title="' + U.esc(t) + '">' + U.fmt2(x) + '</td>';
+        }).join('') +
+        '<td class="num">' + U.pct((S.mean[2] + S.mean[3] + S.mean[4]) / 12, 0) + '</td><td class="num">' + U.pct((S.mean[7] + S.mean[8] + S.mean[9]) / 12, 0) + '</td></tr>';
+    }
+    h += rows.map(function (s) { return row(s); }).join('') + (total ? row(total, 'total') : '') + '</tbody>';
+    U.el('heat').innerHTML = h;
+    U.el('heat-note').textContent = 'Число після назви — SKU у сталій когорті. ' + (hgroup.indexOf('Двигуни') === 0
+      ? 'Двигуни — окрема група «Двигуни», спільна для тракторів і комбайнів; відділити комбайнову частину за цими даними неможливо.'
+      : hgroup.indexOf('Фільтри') === 0
+      ? 'Фільтри й паси для тракторів лежать у групах файлу «Фільтри» і «Паси», а не «Трактори»; до групи B вони не входять, але є в розширеному обсязі «B + двигуни, фільтри й паси».'
+      : (hgroup === 'Укрупнені групи' ? 'Три блоки: за системою, за критичністю, за ціною — кожен блок покриває всю групу B. ' : '') + 'Останній рядок — уся група B.');
+  }
+  onSeg('hdim', 'data-d', function (x) { hgroup = x; drawHeat(); });
+  onSeg('hmeasure', 'data-m', function (x) { hmeas = x; drawHeat(); });
+
+  /* ---------- Висновки ---------- */
+  var G = SEG['all:Усе: група B'], Gv = seasonal(G.cohort.v), Gu = seasonal(G.cohort.u);
+  var totU = [0, 1, 2].map(function (k) { return sum(fyOf(G.all.u, k)); }), totV = [0, 1, 2].map(function (k) { return sum(fyOf(G.all.v, k)); });
+  var idx = function (key, i) { return seasonal(SEG[key].cohort.v).mean[i]; };
   U.el('insights').innerHTML =
-    '<li><b>Є стійкий зимово-весняний пік.</b> Лютий + березень = ' + U.pct((A.mean[3] + A.mean[4]) / 12, 0) + ' річних продажів (усі позиції) за середнім із трьох років. Січень теж вище середнього (' + U.fmt2(A.mean[2]) + '), а грудень — найслабший місяць (' + U.fmt2(A.mean[1]) + ').</li>' +
-    '<li><b>Попит росте.</b> Річні продажі: ' + fmt(sum(fyOf(M.all, 0))) + ' → ' + fmt(sum(fyOf(M.all, 1))) + ' → ' + fmt(sum(fyOf(M.all, 2))) + ' од. (' + U.pct(gAll[0], 0) + ' і ' + U.pct(gAll[1], 0) + ' на рік).</li>' +
-    '<li><b>Це не лише нові позиції.</b> На сталій когорті 8 295 позицій зростання майже таке саме: ' + U.pct(gCo[0], 0) + ' і ' + U.pct(gCo[1], 0) + '. Ріст каталогу пояснює меншу частину, але когорта не гарантує однакової активності товарів.</li>' +
-    '<li><b>Сезонні індекси майже однакові</b> для всіх позицій і для когорти (лютий: ' + U.fmt2(A.mean[3]) + ' проти ' + U.fmt2(Cc.mean[3]) + '). Отже, сезонність не артефакт зміни асортименту.</li>';
+    '<li><b>Стійкий зимовий пік, найвищий у лютому.</b> Січень–березень дають ' + U.pct((Gv.mean[2] + Gv.mean[3] + Gv.mean[4]) / 12, 0) + ' річної вартості (рівномірно було б 25%). Лютий — найсильніший місяць у вартості в усіх трьох роках (' + Gv.per.map(function (p) { return U.fmt2(p[3]); }).join(' · ') + '). Грудень — найслабший (' + U.fmt2(Gv.mean[1]) + '): техніка щойно стала на зимівлю.</li>' +
+    '<li><b>У вартості пік гостріший, ніж у штуках.</b> Березень: ' + U.fmt2(Gu.mean[4]) + ' у штуках, але ' + U.fmt2(Gv.mean[4]) + ' у вартості. Найдорожча частина ремонту припадає на січень–лютий, а в березні докуповують дрібниці.</li>' +
+    '<li><b>Профіль залежить від типу деталі.</b> Вузли планового ремонту мають найгостріший лютневий пік: рульове й гальма ' + U.fmt2(idx('system:Рульове й гальма', 3)) + ', передній міст ' + U.fmt2(idx('system:Передній міст', 3)) + ', гідросистема ' + U.fmt2(idx('system:Гідросистема', 3)) + '. Частина деталей поломок у полі має другу хвилю в сезон роботи. Задній міст має пік у листопаді (' + U.fmt2(idx('system:Задній міст', 0)) + '), одразу після жнив.</li>' +
+    '<li><b>FY2022 — воєнний рік.</b> Березень 2022 у вартості — ' + U.fmt2(Gv.per[0][4]) + ' проти ' + U.fmt2(Gv.per[1][4]) + ' у FY2023: вторгнення й нестача пального зірвали весну. Для прогнозів цей рік варто зважувати менше.</li>' +
+    '<li><b>Попит росте, але штуки швидше за гроші.</b> Штуки: ' + fmt(totU[0]) + ' → ' + fmt(totU[2]) + ' (+' + U.pct(totU[2] / totU[0] - 1, 0) + ' за два роки), вартість: +' + U.pct(totV[2] / totV[0] - 1, 0) + '. Найшвидше росли дешеві позиції, тож ріст у штуках переоцінює потребу в грошах на запас.</li>';
 
-  /* таблиця серій */
-  var tb = document.querySelector('#series-seas tbody'), rows = [];
-  Object.keys(M.by_series).forEach(function (s) {
-    var v = M.by_series[s], f = seasonal(v), y = fyOf(v, 2), top = f.mean.indexOf(Math.max.apply(null, f.mean));
-    rows.push([s, sum(y), sum(y) > 0 ? (y[3] + y[4]) / sum(y) : null, MN[top] + ' · ' + U.fmt2(f.mean[top])]);
+  /* ---------- Стабільність ---------- */
+  var claims = [
+    ['system:Рульове й гальма', [3], 'пік у лютому (плановий ремонт)'],
+    ['system:Передній міст', [3], 'пік у лютому (плановий ремонт)'],
+    ['system:Гідросистема', [3], 'пік у лютому (плановий ремонт)'],
+    ['system:Електросистема', [5, 6], 'квітень–травень вище середнього (поломки в полі)'],
+    ['system:Кабіна й кузов', [10], 'вересень вище середнього (жнива)'],
+    ['cc_family:12/13 Простій, <2 год', [6], 'травень вище середнього (швидкі поломки)'],
+    ['system:Задній міст', [0], 'листопад вище середнього (ремонт після жнив)'],
+    ['cc_family:11 ТО й витратні', [0], 'листопад вище середнього (ТО після сезону)'],
+    ['system:Паливна система', [0], 'листопад вище середнього'],
+    ['system:Трансмісія', [11], 'жовтень вище середнього'],
+    ['system:Електросистема', [10], 'вересень вище середнього'],
+    ['cc_family:12/13 Простій, <2 год', [9], 'серпень вище середнього'],
+    ['system:Паси для тракторів', [3], 'паси: пік у лютому (зимова заміна)'],
+    ['system:Фільтри для тракторів', [5], 'фільтри: квітень вище середнього (ТО перед сезоном)'],
+    ['system:Фільтри для тракторів', [9], 'фільтри: серпень вище середнього (ТО в жнива)'],
+    ['engines:all', [3], 'двигуни: пік у лютому'],
+    ['engines:all', [0, 1], 'двигуни: листопад–грудень вище середнього (ранній ремонт)']
+  ];
+  var srows = claims.map(function (c) {
+    var S = seasonal(SEG[c[0]].cohort.v);
+    var vals = [0, 1, 2].map(function (k) { return c[1].reduce(function (a, i) { return a + S.per[k][i]; }, 0) / c[1].length; });
+    var n = vals.filter(function (x) { return x > 1; }).length;
+    var verdict = n === 3 ? '<span class="verdict ok">стійко · 3/3</span>' : n === 2 ? '<span class="verdict part">частково · 2/3</span>' : '<span class="verdict no">не підтверджено · ' + n + '/3</span>';
+    return [n, '<tr><td>' + U.esc(SEG[c[0]].label) + '</td><td>' + U.esc(c[2]) + '</td>' + vals.map(function (x) { return '<td class="num">' + U.fmt2(x) + '</td>'; }).join('') + '<td>' + verdict + '</td></tr>'];
   });
-  rows.sort(function (a, b) { return b[1] - a[1]; });
-  tb.innerHTML = rows.map(function (r) { return '<tr><td>' + U.esc(r[0]) + '</td><td class="num">' + fmt(r[1]) + '</td><td class="num">' + (r[2] == null ? '—' : U.pct(r[2], 1)) + '</td><td class="num">' + r[3] + '</td></tr>'; }).join('');
+  srows.sort(function (a, b) { return b[0] - a[0]; });
+  document.querySelector('#stab tbody').innerHTML = srows.map(function (r) { return r[1]; }).join('');
 
-  /* прогноз та перевірка */
+  /* ---------- Серії ---------- */
+  var ser = Z.segs.filter(function (s) { return s.group === 'Серія'; });
+  var vAll = sum(fyOf(G.all.v, 2));
+  ser.sort(function (a, b) { return sum(fyOf(b.all.u, 2)) - sum(fyOf(a.all.u, 2)); });
+  document.querySelector('#series-seas tbody').innerHTML = ser.map(function (s) {
+    var S = seasonal(s.cohort.v), top = S.mean.indexOf(Math.max.apply(null, S.mean));
+    return '<tr><td>' + U.esc(s.label) + '</td><td class="num">' + fmt(sum(fyOf(s.all.u, 2))) + '</td><td class="num">' + U.pct(sum(fyOf(s.all.v, 2)) / vAll, 1) + '</td><td class="num">' +
+      U.pct((S.mean[2] + S.mean[3] + S.mean[4]) / 12, 1) + '</td><td class="num">' + MN[top] + ' · ' + U.fmt2(S.mean[top]) + '</td></tr>';
+  }).join('');
+
+  /* ---------- Двигуни ---------- */
+  var E = SEG['engines:all'], Ev = seasonal(E.cohort.v), eV = sum(fyOf(E.all.v, 2));
+  U.el('eng-note').innerHTML = 'Двигуни — окрема група «Двигуни» (' + fmt(E.all.sku) + ' SKU), спільна для тракторів і комбайнів John Deere. <b>Відділити комбайнову частину за цими даними неможливо</b>: основні деталі двигуна однакові для обох машин (див. <a href="5_reanalysis.html#engines">переаналіз</a>). ' +
+    'Вартість продажів FY2024 — ' + moneyFmt(eV) + ' (для порівняння: уся група B — ' + moneyFmt(vAll) + '). Лютневий пік двигунів (' + U.fmt2(Ev.mean[3]) + ') повторюється в усі три роки, але він слабший, ніж у вузлів ходової. Підвищені листопад–грудень є лише в одному році, тому раннього замовлення для двигунів дані не підтверджують. Двигуни є у виборі обох інструментів вище.';
+
+  var FBf = SEG['system:Фільтри для тракторів'], FBp = SEG['system:Паси для тракторів'];
+  var Sf = seasonal(FBf.cohort.v), Sp = seasonal(FBp.cohort.v);
+  U.el('fb-note').innerHTML = 'У файлі вони лежать у групах «Фільтри» і «Паси», а не «Трактори», тож до групи B не входять. Але це однозначно тракторні деталі, тому вони є в розширеному обсязі аналізу. ' +
+    '<b>Фільтри</b> (' + fmt(FBf.all.sku) + ' SKU) йдуть за напрацюванням техніки: індекс вище середнього з лютого по травень (' + [3, 4, 5, 6].map(function (i) { return U.fmt2(Sf.mean[i]); }).join(' · ') + ') і в серпні (' + U.fmt2(Sf.mean[9]) + '). Це ТО перед сезоном і в жнива; січень–березень дають лише ' + U.pct((Sf.mean[2] + Sf.mean[3] + Sf.mean[4]) / 12, 0) + ' року — найменше серед усіх груп. ' +
+    '<b>Паси</b> (' + fmt(FBp.all.sku) + ' SKU) мають гострий лютневий пік (' + U.fmt2(Sp.mean[3]) + '), як деталі зимового ремонту. Обидві групи є у виборі інструментів вище.';
+
+  /* ---------- прогноз та перевірка (без змін) ---------- */
   function wape(act, fc) { var e = 0, s = 0; act.forEach(function (a, i) { e += Math.abs(a - fc[i]); s += a; }); return e / s; }
   function drawForecast() {
     var base = U.el('fbase').value, v = base === 'cohort' ? M.cohort : M.all, g = parseInt(U.el('fg').value, 10) / 100;
@@ -225,7 +386,7 @@
   }
   U.el('fbase').addEventListener('input', drawForecast); U.el('fg').addEventListener('input', drawForecast);
 
-  draw1(); drawForecast();
+  draw1(); drawHeat(); drawForecast();
 })();
 </script>
 </body>

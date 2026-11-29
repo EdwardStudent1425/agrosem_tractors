@@ -62,7 +62,124 @@ def scope(out):
     return d
 
 
+def seasonality_js():
+    """html/data/seasonality_v2.js — помісячні ряди сегментів для сторінки 3a."""
+    labels = {"all": "Група", "system": "Система трактора", "cc_family": "Критичність (Critical Code)",
+              "price_band": "Ціна за одиницю", "series": "Серія"}
+    segs = []
+
+    def add(df, dim, seg, label, group):
+        part = df[(df["dimension"] == dim) & (df["segment"] == seg)]
+        months = [c for c in df.columns if c[:2] == "20"]
+        rec = {"key": f"{dim}:{seg}", "label": label, "group": group}
+        for base in ("all", "cohort"):
+            p = part[part["base"] == base]
+            if p.empty:
+                continue
+            rec[base] = {"u": p[p["measure"] == "штуки"][months].iloc[0].round(0).astype(int).tolist(),
+                         "v": p[p["measure"] == "вартість"][months].iloc[0].round(0).astype(int).tolist(),
+                         "sku": int(p["sku"].iloc[0])}
+        segs.append(rec)
+        return months
+
+    b = rd(HERE / "out" / "monthly_by_segment.csv")
+    months = add(b, "all", "Усе: група B", "Уся група B", labels["all"])
+    order = {"cc_family": ["11 ТО й витратні", "12/13 Простій, <2 год", "14 Простій, >2 год", "15 Знос/ремонт",
+                           "20 Капремонт (re-life)", "21 Метизи", "5x Повільні"],
+             "price_band": ["<10", "10–50", "50–200", "200–1000", ">1000"]}
+    for dim in ("system", "cc_family", "price_band", "series"):
+        names = order.get(dim) or sorted(b.loc[b["dimension"] == dim, "segment"].unique())
+        for seg in names:
+            add(b, dim, seg, seg, labels[dim])
+    # Укрупнені групи: суми рядів кількох сегментів (щоб не дивитися кожну систему окремо)
+    broad = [
+        ("Ходова: трансмісія, мости, рульове й гальма", "system", ["Трансмісія", "Передній міст", "Задній міст", "Рульове й гальма"]),
+        ("Гідравліка, паливо, навіска й ВОМ", "system", ["Гідросистема", "Паливна система", "Навіска, ВОМ"]),
+        ("Електрика й кабіна", "system", ["Електросистема", "Кабіна й кузов"]),
+        ("Машина стоїть (CC 12/13, 14)", "cc_family", ["12/13 Простій, <2 год", "14 Простій, >2 год"]),
+        ("Плановий ремонт і знос (CC 15, 20)", "cc_family", ["15 Знос/ремонт", "20 Капремонт (re-life)"]),
+        ("ТО й метизи (CC 11, 21)", "cc_family", ["11 ТО й витратні", "21 Метизи"]),
+        ("Повільні (CC 5x)", "cc_family", ["5x Повільні"]),
+        ("Дешеві (до 50 за од.)", "price_band", ["<10", "10–50"]),
+        ("Середні (50–1000 за од.)", "price_band", ["50–200", "200–1000"]),
+        ("Дорогі (понад 1000 за од.)", "price_band", [">1000"]),
+    ]
+    by_key = {s["key"]: s for s in segs}
+    broad_recs = []
+    for label, dim, parts in broad:
+        rec = {"key": f"broad:{label}", "label": label, "group": "Укрупнені групи"}
+        for base in ("all", "cohort"):
+            src = [by_key[f"{dim}:{p}"][base] for p in parts]
+            rec[base] = {m: [sum(x) for x in zip(*[s[m] for s in src])] for m in ("u", "v")}
+            rec[base]["sku"] = sum(s["sku"] for s in src)
+        broad_recs.append(rec)
+    segs[1:1] = broad_recs  # одразу після «Уся група B»
+
+    e = rd(HERE / "out_with_engines" / "monthly_by_segment.csv")
+    extra_groups = [
+        ("Двигун", "Двигуни (окрема група; частина попиту — від комбайнів)", "engines:all", "Усі деталі двигунів"),
+        ("Фільтри для тракторів|Паси для тракторів", "Фільтри й паси для тракторів (окремі групи файлу)", "filters_belts:all", "Фільтри й паси разом"),
+    ]
+    for pattern, group, key, total_label in extra_groups:
+        part = e[(e["dimension"] == "system") & e["segment"].str.match(pattern)]
+        for seg in sorted(part["segment"].unique()):
+            add(e, "system", seg, seg, group)
+        tot = {}  # уся підгрупа = сума її систем
+        for base in ("all", "cohort"):
+            p = part[part["base"] == base]
+            tot[base] = {"u": p[p["measure"] == "штуки"][months].sum().round(0).astype(int).tolist(),
+                         "v": p[p["measure"] == "вартість"][months].sum().round(0).astype(int).tolist(),
+                         "sku": int(p[p["measure"] == "штуки"]["sku"].sum())}
+        segs.append({"key": key, "label": total_label, "group": group, **tot})
+    js = "window.AGRO = window.AGRO || {};\nwindow.AGRO.seas2 = " + json.dumps(
+        {"months": months, "segs": segs}, ensure_ascii=False) + ";\n"
+    (HERE.parent / "html" / "data" / "seasonality_v2.js").write_text(js, encoding="utf-8")
+    print("seasonality_v2.js", len(js) // 1024, "KB")
+
+
+BROAD = {
+    "system": [("Ходова: трансмісія, мости, рульове й гальма", ["Трансмісія", "Передній міст", "Задній міст", "Рульове й гальма"]),
+               ("Гідравліка, паливо, навіска й ВОМ", ["Гідросистема", "Паливна система", "Навіска, ВОМ"]),
+               ("Електрика й кабіна", ["Електросистема", "Кабіна й кузов"])],
+    "cc_family": [("Машина стоїть (CC 12/13, 14)", ["12/13 Простій, <2 год", "14 Простій, >2 год"]),
+                  ("Плановий ремонт і знос (CC 15, 20)", ["15 Знос/ремонт", "20 Капремонт (re-life)"]),
+                  ("ТО й метизи (CC 11, 21)", ["11 ТО й витратні", "21 Метизи"]),
+                  ("Повільні (CC 5x)", ["5x Повільні"]),
+                  ("Інше (9x, 99, 0)", ["9x/99/0 Інше"])],
+    "price_band": [("Дешеві (до 50 за од.)", ["<10", "10–50"]), ("Середні (50–1000 за од.)", ["50–200", "200–1000"]),
+                   ("Дорогі (понад 1000 за од.)", [">1000"])],
+}
+
+
+def reanalysis_summary_js():
+    """html/data/reanalysis_summary.js — підсумки переаналізу для сторінок 1 і 2."""
+    out = HERE / "out"
+    d = {"summary": json.loads((out / "summary.json").read_text(encoding="utf-8"))}
+    for dim in ("system", "cc_family", "price_band"):
+        rows = seg(out, dim)
+        by = {r["name"]: r for r in rows}
+        broad = []
+        for label, parts in BROAD[dim]:
+            ps = [by[p] for p in parts if p in by]
+            broad.append({"name": label, "parts": parts, "sku": sum(p["sku"] for p in ps),
+                          "us": round(sum(p["us"] for p in ps), 1), "vs": round(sum(p["vs"] for p in ps), 1)})
+        d[dim] = {"rows": rows, "broad": broad}
+    d["demand"] = rd(out / "demand_classes.csv").round(1).to_dict("records")
+    h = rd(out / "hits_x_cc.csv", index_col=0)
+    d["hits"] = {"cols": list(h.columns), "rows": {i: list(map(int, h.loc[i])) for i in h.index}}
+    e = json.loads((HERE / "out_with_engines" / "summary.json").read_text(encoding="utf-8"))["engines"]
+    d["engines"] = {**e, "tags": rd(HERE / "out_with_engines" / "engine_prefix_tags.csv").round(1).to_dict("records")}
+    ext = json.loads((HERE / "out_with_engines" / "summary.json").read_text(encoding="utf-8"))
+    d["filters_belts"] = ext["filters_belts"]
+    d["extended"] = {k: ext[k] for k in ("sku", "fy24_units", "fy24_value")}
+    js = "window.AGRO = window.AGRO || {};\nwindow.AGRO.re = " + json.dumps(d, ensure_ascii=False, default=float) + ";\n"
+    (HERE.parent / "html" / "data" / "reanalysis_summary.js").write_text(js, encoding="utf-8")
+    print("reanalysis_summary.js", len(js) // 1024, "KB")
+
+
 def main():
+    seasonality_js()
+    reanalysis_summary_js()
     nv = rd(HERE / "out" / "newsvendor_critical_fractile.csv")
     data = {"months": M, "b": scope(HERE / "out"), "be": scope(HERE / "out_with_engines"),
             "newsvendor": nv.to_dict("records")}

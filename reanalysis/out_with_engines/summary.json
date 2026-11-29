@@ -1,29 +1,29 @@
 {
-  "sku": 17308,
-  "stable_cohort_sku": 11128,
-  "fy24_units": 115271.0,
-  "fy24_value": 5802130.0,
-  "snapshot_turnover": 2.32,
+  "sku": 17619,
+  "stable_cohort_sku": 11354,
+  "fy24_units": 120340.0,
+  "fy24_value": 6054054.0,
+  "snapshot_turnover": 2.31,
   "stock_cover_months": 5.2,
   "pareto": {
-    "sku_for_80pct_value": 931,
-    "sku_for_80pct_units": 1481,
-    "overlap_top_value_and_top_units": 365
+    "sku_for_80pct_value": 958,
+    "sku_for_80pct_units": 1497,
+    "overlap_top_value_and_top_units": 396
   },
-  "group_jan_mar_share_units_pct": 36.7,
-  "group_jan_mar_share_value_pct": 36.2,
+  "group_jan_mar_share_units_pct": 36.4,
+  "group_jan_mar_share_value_pct": 36.0,
   "hits": {
-    "sku_hits_1_3_fy24": 5489,
-    "of_them_machine_down_cc_11_12_13_14_incl_slow": 2492,
-    "value_share_of_low_hit_sku_pct": 28.5
+    "sku_hits_1_3_fy24": 5569,
+    "of_them_machine_down_cc_11_12_13_14_incl_slow": 2561,
+    "value_share_of_low_hit_sku_pct": 27.5
   },
   "risk": {
     "critical_cc_11_14_hits4plus_no_stock_no_order_sku": 15,
     "their_fy24_value": 27316.0,
-    "stock_no_sales_24m_sku": 884,
-    "stock_no_sales_24m_value": 141904.0,
-    "stock_no_sales_24m_value_share_pct": 5.7,
-    "of_it_non_returnable_E_value": 73467.0
+    "stock_no_sales_24m_sku": 901,
+    "stock_no_sales_24m_value": 145477.0,
+    "stock_no_sales_24m_value_share_pct": 5.6,
+    "of_it_non_returnable_E_value": 76996.0
   },
   "newsvendor_base": {
     "E": {
@@ -45,7 +45,7 @@
   },
   "coeff_range_by_variant": {
     "S3: L=3, R=1, лише SKU з ≥3 хітами": [
-      0.419,
+      0.431,
       0.77
     ],
     "S3: L=3, R=1, усі SKU з продажами": [
@@ -53,13 +53,13 @@
       0.826
     ],
     "SY: L=1, R=1, усі SKU з продажами": [
-      0.259,
+      0.234,
       0.585
     ]
   },
   "coeff_september_by_variant": {
     "S3: L=3, R=1, лише SKU з ≥3 хітами": {
-      "11 ТО й витратні": 0.478,
+      "11 ТО й витратні": 0.444,
       "12/13 Простій, <2 год": 0.524,
       "14 Простій, >2 год": 0.476,
       "15 Знос/ремонт": 0.48,
@@ -67,19 +67,19 @@
       "21 Метизи": 0.486
     },
     "S3: L=3, R=1, усі SKU з продажами": {
-      "11 ТО й витратні": 0.542,
+      "11 ТО й витратні": 0.472,
       "12/13 Простій, <2 год": 0.568,
       "14 Простій, >2 год": 0.496,
       "15 Знос/ремонт": 0.507,
-      "20 Капремонт (re-life)": 0.499,
+      "20 Капремонт (re-life)": 0.498,
       "21 Метизи": 0.55
     },
     "SY: L=1, R=1, усі SKU з продажами": {
-      "11 ТО й витратні": 0.348,
+      "11 ТО й витратні": 0.315,
       "12/13 Простій, <2 год": 0.383,
       "14 Простій, >2 год": 0.288,
       "15 Знос/ремонт": 0.291,
-      "20 Капремонт (re-life)": 0.299,
+      "20 Капремонт (re-life)": 0.298,
       "21 Метизи": 0.355
     }
   },
@@ -93,23 +93,23 @@
   },
   "implied_coeff_snapshot": {
     "implied_COEFF_units": {
-      "11 ТО й витратні": 0.743,
+      "11 ТО й витратні": 0.898,
       "12/13 Простій, <2 год": 1.226,
       "14 Простій, >2 год": 1.06,
       "15 Знос/ремонт": 0.92,
-      "20 Капремонт (re-life)": 1.087,
+      "20 Капремонт (re-life)": 1.083,
       "21 Метизи": 1.231,
-      "5x Повільні": 0.617,
+      "5x Повільні": 0.616,
       "9x/99/0 Інше": 1.077
     },
     "implied_COEFF_value_weighted": {
-      "11 ТО й витратні": 0.765,
+      "11 ТО й витратні": 0.946,
       "12/13 Простій, <2 год": 0.976,
       "14 Простій, >2 год": 0.997,
       "15 Знос/ремонт": 0.98,
-      "20 Капремонт (re-life)": 0.928,
+      "20 Капремонт (re-life)": 0.93,
       "21 Метизи": 1.055,
-      "5x Повільні": 0.513,
+      "5x Повільні": 0.512,
       "9x/99/0 Інше": 0.755
     }
   },
@@ -118,13 +118,34 @@
     "excluded_combine_prefix_sku": 4,
     "units_fy24": 44109.0,
     "value_fy24": 2392712.0,
-    "share_of_scope_value_pct": 41.2,
-    "share_of_scope_units_pct": 38.3,
+    "share_of_scope_value_pct": 39.5,
+    "share_of_scope_units_pct": 36.7,
     "b_value_fy24": 3409418.0,
     "tags": {
       "номера немає": 3641,
       "спільна деталь двигуна (R/RE/DZ…)": 259,
       "тракторна (префікс L/AL)": 10
+    }
+  },
+  "filters_belts": {
+    "sku": 311,
+    "by_type": {
+      "Паси для тракторів": 104,
+      "Фільтри для тракторів": 207
+    },
+    "units_fy24": 5069.0,
+    "value_fy24": 251924.0,
+    "share_of_scope_value_pct": 4.2,
+    "share_of_scope_units_pct": 4.2,
+    "cc_counts": {
+      "11": 251,
+      "20": 28,
+      "51": 16,
+      "50": 9,
+      "14": 3,
+      "54": 2,
+      "52": 1,
+      "12": 1
     }
   }
 }

@@ -108,7 +108,7 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
   </nav>
   <div class="ctrl">Обсяг:
     <div class="seg" role="group" aria-label="Обсяг аналізу">
-      <button id="sc-be" data-scope="be" aria-pressed="true">B + двигуни</button>
+      <button id="sc-be" data-scope="be" aria-pressed="true">B + двигуни, фільтри й паси</button>
       <button id="sc-b" data-scope="b" aria-pressed="false">Лише B</button>
     </div>
   </div>
@@ -118,7 +118,7 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
   <div class="hero">
     <div class="eyebrow">Кейс АГРОСЕМ · група B · зріз 12.11.2024 · після проміжного захисту</div>
     <h1>Переаналіз запчастин до тракторів: тип деталі, гроші, двигуни</h1>
-    <p class="lede">На проміжному захисті нам сказали, що аналіз занадто узагальнений: ми сумували штуки всіх деталей, тобто болт і шестерню трансмісії рахували однаково. Також ми не дивилися нічого поза даними. Тут кожен висновок рахується окремо за системою трактора, критичністю (Critical Code) і ціною, у штуках і у вартості. Двигуни додано, а пояснення сезонності перевірено на зовнішніх джерелах.</p>
+    <p class="lede">На проміжному захисті нам сказали, що аналіз занадто узагальнений: ми сумували штуки всіх деталей, тобто болт і шестерню трансмісії рахували однаково. Також ми не дивилися нічого поза даними. Тут кожен висновок рахується окремо за системою трактора, критичністю (Critical Code) і ціною, у штуках і у вартості. Додано двигуни, а також фільтри й паси для тракторів, які у файлі лежать в окремих групах. Пояснення сезонності перевірено на зовнішніх джерелах.</p>
     <div class="kpis" id="kpis"></div>
     <p class="note">Вартість = штуки × поточний прайс. Валюта й тип ціни в даних не вказані, тому вартість — це відносна вага, а не виручка. FY2024 = листопад 2023 – жовтень 2024. Перемикач «Обсяг» угорі змінює всі числа та графіки, крім розділу про двигуни.</p>
   </div>
@@ -149,6 +149,7 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
     </div>
     <div class="callout" id="eng-callout"></div>
     <p class="note">Що потрібно від компанії, щоб розділити: продажі деталей двигуна з прив'язкою до машини. Це серійний номер машини (PIN) у сервісному замовленні або модель техніки клієнта. Для дилера John Deere ці дані зазвичай є в системі сервісних замовлень. Додаємо до переліку запитів.</p>
+    <div class="callout" id="fb-callout"></div>
   </section>
 
   <section id="value">
@@ -194,9 +195,9 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
     </div>
     <ul class="points">
       <li><b>Найсильніший пік у лютому</b> мають рульове керування й гальма (2,41), передній міст (2,13), гідросистема (1,95). Ці вузли перебирають під час планового ремонту.</li>
-      <li><b>Друга хвиля в сезон роботи</b> — у деталей, що ламаються в полі. Електросистема: квітень 1,18, вересень 1,16. Кабіна: вересень 1,23. Деталі «простій &lt;2 год» (CC 12/13): квітень–травень і серпень.</li>
+      <li><b>Друга хвиля в сезон роботи</b> — у деталей, що ламаються в полі. Електросистема — квітень–травень, кабіна — вересень (1,23), деталі «простій &lt;2 год» (CC 12/13) — травень (1,11). Кожна хвиля повторюється в усіх трьох роках.</li>
       <li><b>Пік у листопаді</b> мають задній міст (1,85) і паливна система (1,25): капремонт одразу після збирання врожаю.</li>
-      <li><b>Двигун</b> має ширший зимовий період: листопад–березень вище середнього. Головка блоку — 1,19–1,50 з листопада до лютого. Капремонт двигуна починається раніше, тож замовлення S3 для двигунів треба розміщувати раніше.</li>
+      <li><b>Двигун:</b> лютневий пік (1,59) повторюється в усі три роки, але він слабший, ніж у вузлів ходової. Підвищені листопад–грудень є лише в FY2022, тому раннього замовлення для двигунів дані не підтверджують.</li>
       <li><b>Метизи (CC 21) — неоднозначно.</b> У вартості пік у лютому сильний (2,22), у штуках — найслабша зима (31%) і найсильніше літо. Як доказ пояснення не використовуємо.</li>
     </ul>
     <p class="callout"><b>Висновок.</b> Пік — це міжсезонний ремонт і підготовка техніки, поки вона стоїть, а не «старт посівної»: посівна починається в середині березня. Сезонний профіль треба задавати окремо для класів деталей. Один груповий профіль занижує літній запас деталей поломок (CC 12/13, електрика) і завищує осінній запас вузлів планового ремонту.</p>
@@ -256,7 +257,7 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
       <tr><td>24.02.2022 — вторгнення; навесні 2022 року бракувало пального, лише ~1/5 великих агропідприємств мали його досить для сівби</td><td style="text-align:left;white-space:normal">Березень FY2022 слабкий (1,07 проти 1,87 і 1,53). FY2022 — нетиповий рік</td><td style="text-align:left;white-space:normal"><a href="https://archive.kyivpost.com/ukraine-politics/as-ukraine-sowing-season-starts-fuel-shortages-threaten-food-supply.html" target="_blank" rel="noopener">Kyiv Post</a>, <a href="https://fastmarkets.com/insights/ukraine-planting-outlooks-slashed-amid-russia-invasion" target="_blank" rel="noopener">Fastmarkets</a></td></tr>
       <tr><td>Імпорт нових тракторів у штуках різко впав; аграрії обережні з оновленням і ремонтують наявну техніку; у 2024 році тракторів на ~22% менше, ніж у 2021-му</td><td style="text-align:left;white-space:normal">Пояснює ріст продажів запчастин ~27% на рік: парк старіє і більше ремонтується. Ріст може сповільнитися, якщо купівля нової техніки відновиться</td><td style="text-align:left;white-space:normal"><a href="https://forbes.ua/news/ukraina-torik-rizko-skorotivsya-import-silgosptekhniki-kritichna-situatsiya-z-traktorami-28032024-20199" target="_blank" rel="noopener">Forbes.ua</a>, <a href="https://ukragroconsult.com/news/cherez-vijnu-ukrayinsyki-agrariyi-z-oberezhnistyu-pidhodyaty-do-pytannya-onovlennya-s-g-tehniky/" target="_blank" rel="noopener">УкрАгроКонсалт</a>, <a href="https://epravda.com.ua/biznes/ukrajinski-agrariji-znachno-menshe-zabezpecheni-tehnikoyu-nizh-do-viyni-807504/" target="_blank" rel="noopener">Економічна правда</a></td></tr>
       <tr><td>Ті самі двигуни стоять у тракторах і комбайнах John Deere (9,0 л: 8R і 9670/9770 STS; 13,5 л: 9R і S680/S690). Префікс номера деталі John Deere вказує завод-розробник (R — Ватерлоо, H — завод збиральної техніки)</td><td style="text-align:left;white-space:normal">За об'ємом двигуна не можна відділити тракторні деталі. Префікс відділяє лише деталі заводів комбайнів; деталі самого двигуна (R/RE) спільні</td><td style="text-align:left;white-space:normal"><a href="https://www.farmprogress.com/farming-equipment/equipment-forum-deere-adds-to-product-lineup-for-2012-2012" target="_blank" rel="noopener">Farm Progress</a>, <a href="https://issuu.com/westerntractor/docs/70_sereis_combines/s/12467615" target="_blank" rel="noopener">Western Tractor</a>, <a href="https://www.deere.ca/assets/en_CA/docs/html/campaigns/ag_turf/combine_experience/s-engines.html" target="_blank" rel="noopener">Deere.ca</a>, <a href="https://forums.yesterdaystractors.com/threads/tx-jim-john-deere-factory-codes.1467606/" target="_blank" rel="noopener">коди заводів JD</a>, <a href="https://greenmagazine.com/?p=243776" target="_blank" rel="noopener">Green Magazine</a></td></tr>
-      <tr><td>Бюджетний рік John Deere закінчується на початку листопада</td><td style="text-align:left;white-space:normal">Збігається з роком Агросему. Замовлення S3 на лютневий пік — у листопаді, для двигунів ще раніше</td><td style="text-align:left;white-space:normal"><a href="https://sec.gov/Archives/edgar/data/315189/000155837023019812/de-20231029x10k.htm" target="_blank" rel="noopener">Deere 10-K</a></td></tr>
+      <tr><td>Бюджетний рік John Deere закінчується на початку листопада</td><td style="text-align:left;white-space:normal">Збігається з роком Агросему. Замовлення S3 на лютневий пік — у листопаді</td><td style="text-align:left;white-space:normal"><a href="https://sec.gov/Archives/edgar/data/315189/000155837023019812/de-20231029x10k.htm" target="_blank" rel="noopener">Deere 10-K</a></td></tr>
     </table></div>
     <p class="note">Ринкові цифри (імпорт, парк тракторів) зібрано пошуком. Перед тим як ставити їх на слайд, звірте з першоджерелом.</p>
   </section>
@@ -265,14 +266,14 @@ footer { padding-block: 30px 50px; color: var(--ink2); font-size: 0.82rem; borde
     <div class="head"><span class="sec-n">8</span><h2>Що зроблено, що переробити</h2></div>
     <div class="tbl"><table>
       <tr><th>Що є</th><th style="text-align:left">Проблема</th><th style="text-align:left">Що зробити</th><th>Статус</th></tr>
-      <tr><td>Сезонність (conclusions/сезонність-попиту.md)</td><td style="text-align:left;white-space:normal">Лише штуки і вся група. Пік пояснено «підготовкою до сівби»</td><td style="text-align:left;white-space:normal">Вартість і розріз за системами / CC; пояснення через міжсезонний ремонт із джерелами; FY2022 як воєнна аномалія; двигуни</td><td><span class="pill redo">переробити</span></td></tr>
+      <tr><td>Сезонність (conclusions/сезонність-попиту.md)</td><td style="text-align:left;white-space:normal">Лише штуки і вся група. Пік пояснено «підготовкою до сівби»</td><td style="text-align:left;white-space:normal">Вартість і розріз за системами / CC; пояснення через міжсезонний ремонт із джерелами; FY2022 як воєнна аномалія; двигуни</td><td><span class="pill ok">зроблено</span></td></tr>
       <tr><td>Прогноз FY2025 (forecast/)</td><td style="text-align:left;white-space:normal">Штуки; ріст +27% на всю групу; груповий профіль для всіх SKU; без двигунів</td><td style="text-align:left;white-space:normal">Прогноз у вартості; окремий ріст і профіль для класів; Croston/SBA для переривчастих SKU; двигуни як окремий блок</td><td><span class="pill redo">переробити</span></td></tr>
       <tr><td>Частина 5: сервіс, запас, COEFF (conclusions/запаси-*.md, inventory/)</td><td style="text-align:left;white-space:normal">Висновок «Cu/Co не задані, розрахунок неможливий»</td><td style="text-align:left;white-space:normal">Newsvendor з даних кейсу (розділ 6); COEFF за класом і місяцем; порівняння з фактичною позицією. Аудит і прапорці зберегти</td><td><span class="pill redo">переробити</span></td></tr>
       <tr><td>HTML-сторінки 3a–3c</td><td style="text-align:left;white-space:normal">Беруть дані з групових розрахунків і частини 5</td><td style="text-align:left;white-space:normal">Оновити після прогнозу і частини 5; додати «штуки / вартість» і класи CC</td><td><span class="pill redo">оновити</span></td></tr>
       <tr><td>Симуляція (Калман)</td><td style="text-align:left;white-space:normal">Груповий ряд у штуках; гірша за простий метод</td><td style="text-align:left;white-space:normal">Залишити як додаток</td><td><span class="pill">низький пріоритет</span></td></tr>
       <tr><td>Частина 1: аудит (agrosem_results/)</td><td style="text-align:left;white-space:normal">ABC за вартістю і матриця CC × IC × RET тут уже були, але далі їх не використали</td><td style="text-align:left;white-space:normal">Посилатися як на основу сегментації</td><td><span class="pill ok">залишити</span></td></tr>
     </table></div>
-    <div class="callout"><b>Пріоритети до фінального захисту.</b> 1) Сезонність у вартості за класами деталей, з поясненням через ремонт. 2) Частина 5 через Newsvendor. 3) Прогноз у вартості з окремими профілями та Croston. 4) Рекомендації: повернути R-неліквід, не застосовувати поріг «3 клієнти» до CC 12/14, переглянути запас дешевих дрібниць і двигуна 13,5 л. 5) Запитання до компанії: маржа, ставка утримання, частка замовленого під клієнтів, середньорічний запас.</div>
+    <div class="callout"><b>Пріоритети до фінального захисту.</b> Сезонність уже переписано. 1) Частина 5 через Newsvendor. 2) Прогноз у вартості з окремими профілями та Croston. 3) Рекомендації: повернути R-неліквід, не застосовувати поріг «3 клієнти» до CC 12/14, переглянути запас дешевих дрібниць і двигуна 13,5 л. 4) Запитання до компанії: маржа, ставка утримання, частка замовленого під клієнтів, середньорічний запас.</div>
   </section>
 </main>
 
@@ -329,8 +330,8 @@ function renderTop() {
   const dem = S().demand, dv = n => (dem.find(r => r.demand_class.startsWith(n)) || {}).value_share_pct;
   const items = [
     `<b>Дешеві деталі (&lt;10)</b> — ${f1(cheap.us)}% проданих штук, але лише ${f1(cheap.vs)}% вартості. Деталі дорожчі за 200 — ${f1(sumBy(dear, "us"))}% штук і ${f1(sumBy(dear, "vs"))}% вартості. Наші попередні числа в штуках описували переважно дрібниці.`,
-    `<b>Двигуни</b> лежать в окремій групі, спільній для тракторів і комбайнів. Разом із групою B вони дають ${f1(e.share_of_scope_value_pct)}% вартості, це найбільша система. Відділити комбайнову частину за цими даними неможливо: потрібні продажі з прив'язкою до машини.`,
-    `<b>Пік у лютому — міжсезонний ремонт, а не посівна.</b> Посівна стартує в середині березня. Деталі поломок у полі мають другу хвилю у квітні–вересні, вузли планового ремонту — найсильніший лютневий пік.`,
+    `<b>Двигуни</b> лежать в окремій групі, спільній для тракторів і комбайнів. У розширеному обсязі вони дають ${f1(e.share_of_scope_value_pct)}% вартості, це найбільша система. Відділити комбайнову частину за цими даними неможливо: потрібні продажі з прив'язкою до машини.`,
+    `<b>Пік у лютому — міжсезонний ремонт, а не посівна.</b> Посівна стартує в середині березня. Частина деталей поломок у полі має другу хвилю в сезон роботи (електрика, кабіна, CC 12/13), вузли планового ремонту — найсильніший лютневий пік.`,
     `<b>Половина грошей — переривчастий попит</b> (${f1(dv("переривчастий"))}% вартості). Нормальний розподіл і Holt-Winters для нього не підходять; потрібні Croston/SBA і Пуассон.`,
     `<b>Правило «менше 3 клієнтів» б'є по критичних деталях:</b> деталі з 1–3 хітами — ${f1(s.hits.value_share_of_low_hit_sku_pct)}% вартості, а сотні машино-критичних SKU мають 1–2 хіти.`,
     `<b>Сервіс і COEFF рахуються.</b> З даних кейсу (знижка S3 14%, повернення R/E) і моделі Newsvendor цільовий сервіс ≈ 0,87–0,95. Вересневий COEFF для S3 потрапляє в діапазон кейсу 0,35–0,66.`,
@@ -351,7 +352,10 @@ function renderEngines() {
   document.getElementById("eng-tags").innerHTML = g;
   document.getElementById("eng-nexcl").textContent = nf.format(e.excluded_combine_prefix_sku);
   const r9 = rows.find(r => r.series.includes("9,0"));
-  document.getElementById("eng-callout").innerHTML = `<b>Рішення.</b> Деталі двигунів додано (${nf.format(e.sku)} SKU). Виключено лише ${nf.format(e.excluded_combine_prefix_sku)} SKU з комбайновим префіксом. Решта включена з приміткою: <b>частина цього попиту — від комбайнів, і за наявними даними відділити її неможливо.</b> Двигуни дають ${f1(e.share_of_scope_value_pct)}% вартості разом із групою B; найбільший — 9,0 л (${tis(r9.value_fy24)}), двигун тракторів 8R, нашої найбільшої серії. Щоб бачити групу без цього застереження, перемкніть «Лише B».`;
+  const fb = D.be.summary.filters_belts;
+  const fbType = n => (fb.by_type[n] || 0);
+  document.getElementById("fb-callout").innerHTML = `<b>Фільтри й паси для тракторів.</b> У файлі вони лежать у групах «Фільтри» і «Паси», а не «Трактори», тому раніше не входили до аналізу. Але це однозначно тракторні деталі (без комбайнових домішок), тож ми додали їх до розширеного обсягу: фільтри (${nf.format(fbType("Фільтри для тракторів"))} SKU) і паси (${nf.format(fbType("Паси для тракторів"))} SKU), ${f1(fb.share_of_scope_value_pct)}% вартості. Більшість із них (${nf.format(fb.cc_counts["11"] || 0)} з ${nf.format(fb.sku)}) мають код CC 11 (ТО й витратні), якого в самій групі B лише ${nf.format(D.b.cc_family.find(r => r.name.startsWith("11")).sku)} SKU. Сезонність різна: <b>фільтри</b> йдуть за напрацюванням техніки — підвищені з лютого по травень і в серпні (квітень і серпень вище середнього в усі три роки), тобто ТО перед сезоном і в жнива; <b>паси</b> мають гострий лютневий пік (2,34 у всі три роки), як деталі зимового ремонту.`;
+  document.getElementById("eng-callout").innerHTML = `<b>Рішення.</b> Деталі двигунів додано (${nf.format(e.sku)} SKU). Виключено лише ${nf.format(e.excluded_combine_prefix_sku)} SKU з комбайновим префіксом. Решта включена з приміткою: <b>частина цього попиту — від комбайнів, і за наявними даними відділити її неможливо.</b> Двигуни дають ${f1(e.share_of_scope_value_pct)}% вартості розширеного обсягу (B + двигуни, фільтри й паси); найбільший — 9,0 л (${tis(r9.value_fy24)}), двигун тракторів 8R, нашої найбільшої серії. Щоб бачити групу без цього застереження, перемкніть «Лише B».`;
 }
 
 /* ---------- bars ---------- */

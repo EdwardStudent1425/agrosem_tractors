@@ -17,11 +17,11 @@
 <div class="tbl-wrap"><table>
 <thead><tr><th>Стовпці</th><th>Що там</th><th>Коментар</th></tr></thead>
 <tbody>
-<tr><td>Артикул, GUID</td><td>Ідентифікатор позиції</td><td>У групі B вони збігаються. Реального заводського номера немає, тож з’єднуємо дані лише за ним, а не за назвою (назви повторюються: «Шайба», «Кільце»…).</td></tr>
-<tr><td>Назва</td><td>Назва деталі</td><td>Не унікальна.</td></tr>
-<tr><td>Номенклатурна гр 1 / 2 / 3 рівень</td><td>1 — вузол (кабіна, трансмісія…); 2 — серія техніки; 3 — тип техніки</td><td>Група B — це рівень 3 = «Трактори».</td></tr>
+<tr><td>Артикул, GUID</td><td>Ідентифікатор позиції</td><td>У групі B вони збігаються. Це внутрішній ключ, а не заводський номер John Deere, тож з’єднуємо дані лише за ним, а не за назвою (назви повторюються: «Шайба», «Кільце»…).</td></tr>
+<tr><td>Назва</td><td>Назва деталі</td><td>Не унікальна. У 576 позицій групи B (4%, але 32% вартості продажів) у назві є заводський номер John Deere, напр. «Насос масляний (RE504914)». Його префікс вказує завод-розробник: R/RE, L/AL — трактори й двигуни; H/AH, Z/AZ — комбайни.</td></tr>
+<tr><td>Номенклатурна гр 1 / 2 / 3 рівень</td><td>1 — вузол із серією (напр. «Трансмісії 8-ї серії»); 2 — серія техніки; 3 — тип техніки</td><td>Група B — це рівень 3 = «Трактори». Прибравши серію з рівня 1, отримуємо 9 систем трактора — основний розріз переаналізу.</td></tr>
 <tr><td>К-сть в упаковці, Кратність продаж</td><td>PACK з кейсу</td><td>Яке з полів обов’язкове при закупівлі — питання.</td></tr>
-<tr><td>Прайс</td><td>PP — ціна за одиницю</td><td>Валюта й тип ціни не вказані.</td></tr>
+<tr><td>Прайс</td><td>PP — ціна за одиницю</td><td>Валюта й тип ціни не вказані. Від 0,01 до 41 205, тому штуки різних деталей не можна просто додавати: рахуємо ще й вартість (штуки × прайс).</td></tr>
 <tr><td>Індикотор повернення</td><td>RET: Retun / NO</td><td>Retun ↔ R (можна повернути), NO ↔ E — наше робоче припущення.</td></tr>
 <tr><td>Critical Code, Inventory Class Code</td><td>CC, IC</td><td>CC описано в Додатку 3; IC (A…I) — ні.</td></tr>
 <tr><td>Доступний залишок, В замовленні постачальника, Зарезервовано</td><td>STOCK, ORDERED, RESERVE</td><td>Знімок на одну дату. Чи залишок уже без резерву — невідомо.</td></tr>
@@ -41,21 +41,40 @@
 <tbody>
 <tr class="sel"><td><b>Трактори (наша група B)</b></td><td class="num"><b>13 398</b></td></tr>
 <tr><td>Комбайни</td><td class="num">7 955</td></tr>
-<tr><td>Двигуни</td><td class="num">3 914</td></tr>
+<tr><td>Двигуни <span class="small muted">— спільні для тракторів і комбайнів; у переаналізі окремим блоком</span></td><td class="num">3 914</td></tr>
 <tr><td>Обприскувачі</td><td class="num">2 607</td></tr>
 <tr><td>Причіпна техніка</td><td class="num">1 964</td></tr>
 <tr><td>Стандартні вироби</td><td class="num">1 102</td></tr>
 <tr><td>Спец Техніка</td><td class="num">897</td></tr>
-<tr><td>Фільтри</td><td class="num">488</td></tr>
-<tr><td>Паси</td><td class="num">479</td></tr>
+<tr><td>Фільтри <span class="small muted">— з них 207 «для тракторів», у розширеному обсязі</span></td><td class="num">488</td></tr>
+<tr><td>Паси <span class="small muted">— з них 104 «для тракторів», у розширеному обсязі</span></td><td class="num">479</td></tr>
 <tr><td>Інше (7 малих груп)</td><td class="num">60</td></tr>
 </tbody></table></div>
-<p class="small muted">Фільтри й паси «для тракторів» (≈ 311 позицій) лежать в інших групах. Ми їх не додаємо: межу групи не розширюємо.</p>
+<p class="small muted">«Фільтри для тракторів» (207 позицій) і «Паси для тракторів» (104) лежать у групах «Фільтри» і «Паси». До групи B (основний обсяг, порівнянний з попередніми розрахунками) ми їх не додаємо. Але це однозначно тракторні деталі, тому вони входять до розширеного обсягу переаналізу разом із двигунами: <span id="fb-share"></span> його вартості, переважно код CC 11 (ТО й витратні).</p>
+<div class="callout assume"><span class="tag assume">двигуни</span> Деталі двигунів (3 914 позицій) — окрема група, спільна для тракторів і комбайнів John Deere: ті самі двигуни 9,0 л і 13,5 л стоять в обох машинах. Тракторну частину за цими даними відділити неможливо: заводський номер є лише в 7% назв двигунів, і майже всі вони — деталі самого двигуна, однакові для обох машин. Тому в переаналізі є два обсяги: «лише B» (основний, порівнянний з попередніми розрахунками) і розширений «B + двигуни, фільтри й паси» з приміткою. Виключено 4 позиції двигунів із номером заводу комбайнів. У розширеному обсязі двигуни дають <span id="eng-share"></span> вартості продажів.</div>
 
 <h3>Серії тракторів (рівень 2)</h3>
 <div class="tbl-wrap"><table id="series-table">
 <thead><tr><th>Серія</th><th class="num">Позицій</th><th class="num">Продано за 12 міс., од.</th><th class="num">Частка продажів</th></tr></thead><tbody></tbody></table></div>
 <p class="small muted">У джерелі є друкарська помилка «Трактрори 6B»; ми об’єднуємо її з «Трактори 6B». Серія 8 — половина позицій і ≈ 78% продажів: саме вона визначає результат групи.</p>
+
+<h2>Як ділимо позиції на типи</h2>
+<p>Після проміжного захисту аналіз ведемо не по «середній деталі», а за трьома розрізами. Для огляду кожен розріз має кілька укрупнених груп (виділено), для деталей — дрібніші сегменти. Частки — від продажів FY2024 (листопад 2023 – жовтень 2024).</p>
+<div class="controls">
+  <div class="field">Розріз
+    <div class="seg" id="segdim">
+      <button data-d="system" class="on">Система трактора</button>
+      <button data-d="cc_family">Критичність (CC)</button>
+      <button data-d="price_band">Ціна за одиницю</button>
+    </div></div>
+</div>
+<div class="tbl-wrap"><table id="seg-table">
+<thead><tr><th>Сегмент</th><th class="num">Позицій</th><th class="num">Частка штук</th><th class="num">Частка вартості</th><th class="num">Сер. ціна проданої од.</th><th class="num">Ріст штук FY22→24</th><th class="num">Ріст вартості FY22→24</th></tr></thead><tbody></tbody></table></div>
+
+<h3>Як часто продається деталь: класи попиту</h3>
+<p>Класифікація Syntetos–Boylan за останні 24 місяці: <b>ADI</b> — середній інтервал між продажами, <b>CV²</b> — мінливість розміру продажу (пороги 1,32 і 0,49). Клас визначає, яким методом прогнозувати й як рахувати страховий запас (див. <a href="1_glossary.html">терміни</a>).</p>
+<div class="tbl-wrap"><table id="dem-table">
+<thead><tr><th>Клас попиту</th><th>Що означає</th><th class="num">Позицій</th><th class="num">Частка штук</th><th class="num">Частка вартості</th></tr></thead><tbody></tbody></table></div>
 
 <h2>Застереження щодо даних</h2>
 <div class="grid g2">
@@ -64,6 +83,8 @@
   <div class="callout warn"><b>«Хіти» незрозумілі.</b> Сума хітів за рік — лише наближення до числа клієнтів. «Рівно 3» не доводить трьох клієнтів.</div>
   <div class="callout warn"><b>Ціни без валюти.</b> Усі гроші на цих сторінках — «кількість × поточний прайс», в умовних одиницях. Це не виручка й не собівартість.</div>
   <div class="callout warn"><b>Знімок, а не історія складу.</b> Залишок — на одну дату: фактичної оборотності й фактичного рівня сервісу з нього не вивести.</div>
+  <div class="callout warn"><b>Штуки змішують різні деталі.</b> Деталі до 50 за одиницю — <span id="cv-cheap-u"></span> проданих штук, але <span id="cv-cheap-v"></span> вартості. Висновки про запас робимо у вартості й окремо за типом деталі.</div>
+  <div class="callout warn"><b>FY2022 — воєнний рік.</b> Вторгнення 24.02.2022 і нестача пального зірвали весну 2022: березень FY2022 провалився. Для сезонних профілів і прогнозу цей рік варто зважувати менше.</div>
   <div class="callout warn"><b>Нестиковки.</b> 1 позиція з невідомим CC = 0; 72 позиції, де резерв більший за залишок; у 1 позиції в трьох місяцях є хіти за нульових продажів.</div>
 </div>
 
@@ -78,8 +99,11 @@
 <tr><td><code>data/*.csv</code></td><td>Таблиці для аналізу (історія, SKU, сегменти)</td><td>Дані для власних розрахунків</td></tr>
 <tr><td><code>build_agrosem_analysis.py</code></td><td>Код, що відтворює все з оригінального Excel</td><td>Ми використовуємо його функцію <code>build_data</code></td></tr>
 <tr><td><code>html/build_html_data.py</code></td><td><b>Наш</b> скрипт: збирає дані для цих сторінок із сирого Excel</td><td>Перевіряє контрольні суми й зупиняється, якщо не збігаються</td></tr>
+<tr><td><code>reanalysis/segment_analysis.py</code></td><td>Переаналіз після проміжного захисту: сегменти, вартість, сезонність, класи попиту, Newsvendor, COEFF</td><td>Таблиці в <code>reanalysis/out/</code> (лише B) і <code>out_with_engines/</code> (B + двигуни)</td></tr>
+<tr><td><code>reanalysis/build_page.py</code></td><td>Збирає дані для сторінок <code>3a</code>, <code>5_reanalysis</code> і цієї сторінки (<code>data/seasonality_v2.js</code>, <code>data/reanalysis_summary.js</code>)</td><td>Запускати після <code>segment_analysis.py</code></td></tr>
+<tr><td><code>conclusions/*.md</code></td><td>Висновки частин: сезонність (переписано), прогноз, запаси</td><td>Текст для звіту й презентації</td></tr>
 </tbody></table></div>
-<p class="small muted">Статус: колега виконав підготовку даних і аудит. Прогноз, COEFF і сценарії ще не пораховано, це наступні кроки на сторінках «3 Рахувати».</p>
+<p class="small muted">Статус на 29.11: дані й аудит готові; сезонність переписано з урахуванням типу деталі й вартості; прогноз FY2025 зроблено, але у штуках і з груповим профілем — його треба перерахувати; частину 5 (сервіс, COEFF) треба переробити через Newsvendor. Див. <a href="5_reanalysis.html#redo">що переробити</a>.</p>
 
 <div class="tool">
   <span class="tool-badge">Інструмент</span>
@@ -96,6 +120,7 @@
   <div class="controls">
     <label class="field">Пошук (назва, вузол, код)<input id="f-q" type="search" placeholder="напр. фільтр"></label>
     <label class="field">Серія<select id="f-series"></select></label>
+    <label class="field">Система трактора<select id="f-sys"></select></label>
     <label class="field">Critical Code<select id="f-cc"></select></label>
     <label class="field">IC<select id="f-ic"></select></label>
     <label class="field">Повернення<select id="f-ret"><option value="">усі</option><option value="1">Retun (R)</option><option value="0">NO (E)</option></select></label>
@@ -116,6 +141,7 @@
 </main>
 <script src="data/summary.js"></script>
 <script src="data/skus.js"></script>
+<script src="data/reanalysis_summary.js"></script>
 <script src="assets/common.js"></script>
 <script>
 (function () {
@@ -128,12 +154,49 @@
     return '<tr><td>' + U.esc(s.series) + '</td><td class="num">' + U.fmtInt(s.sku_n) + '</td><td class="num">' + U.fmtInt(s.sold12_u) + '</td><td class="num">' + U.pct(s.sold12_u / tot, 1) + '</td></tr>';
   }).join('');
 
+  /* розрізи переаналізу */
+  var R = AGRO.re, P = function (x) { return (Math.round(x * 10) / 10).toFixed(1).replace('.', ',') + '%'; };
+  var sg = function (x) { return (x > 0 ? '+' : '') + U.fmtInt(Math.round(x)) + '%'; };
+  function drawSeg(dim) {
+    var D = R[dim], by = {}; D.rows.forEach(function (r) { by[r.name] = r; });
+    U.el('seg-table').querySelector('tbody').innerHTML = D.broad.map(function (b) {
+      var ps = b.parts.map(function (p) { return by[p]; }).filter(Boolean);
+      var u = ps.reduce(function (a, r) { return a + r.units; }, 0), v = ps.reduce(function (a, r) { return a + r.value; }, 0);
+      var head = '<tr class="sel"><td><b>' + U.esc(b.name) + '</b></td><td class="num"><b>' + U.fmtInt(b.sku) + '</b></td><td class="num"><b>' + P(b.us) + '</b></td><td class="num"><b>' + P(b.vs) + '</b></td><td class="num">' + (u > 0 ? U.fmt2(v / u) : '—') + '</td><td></td><td></td></tr>';
+      return head + (ps.length > 1 ? ps.map(function (r) {
+        return '<tr><td style="padding-left:24px">' + U.esc(r.name) + '</td><td class="num">' + U.fmtInt(r.sku) + '</td><td class="num">' + P(r.us) + '</td><td class="num">' + P(r.vs) + '</td><td class="num">' + U.fmt2(r.avgp) + '</td><td class="num">' + sg(r.gu) + '</td><td class="num">' + sg(r.gv) + '</td></tr>';
+      }).join('') : '');
+    }).join('');
+  }
+  U.el('segdim').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); });
+    drawSeg(b.getAttribute('data-d'));
+  });
+  drawSeg('system');
+  var DEM = [['рівний (smooth)', 'продається майже щомісяця, розмір стабільний'], ['нерівний (erratic)', 'продається часто, але обсяг стрибає'],
+    ['переривчастий (intermittent)', 'продається рідко, розмір стабільний'], ['грудковий (lumpy)', 'продається рідко, і обсяг стрибає'],
+    ['поодинокий (1 продаж)', 'один продаж за 24 місяці'], ['немає продажів', 'жодного продажу за 24 місяці'], ['коротка історія', 'менше 12 місяців даних']];
+  U.el('dem-table').querySelector('tbody').innerHTML = DEM.map(function (d) {
+    var r = R.demand.filter(function (x) { return x.demand_class === d[0]; })[0]; if (!r) return '';
+    return '<tr><td><b>' + U.esc(d[0]) + '</b></td><td>' + U.esc(d[1]) + '</td><td class="num">' + U.fmtInt(r.SKU) + '</td><td class="num">' + P(r.units_share_pct) + '</td><td class="num">' + P(r.value_share_pct) + '</td></tr>';
+  }).join('');
+  var cheap = R.price_band.broad[0];
+  U.el('cv-cheap-u').textContent = P(cheap.us); U.el('cv-cheap-v').textContent = P(cheap.vs);
+  U.el('eng-share').textContent = P(R.engines.share_of_scope_value_pct);
+  U.el('fb-share').textContent = P(R.filters_belts.share_of_scope_value_pct);
+
   /* випадаючі списки */
   function opt(sel, vals, labelFn) {
     U.el(sel).innerHTML = '<option value="">усі</option>' + vals.map(function (v) { return '<option value="' + U.esc(v) + '">' + U.esc(labelFn ? labelFn(v) : v) + '</option>'; }).join('');
   }
   function uniq(i) { var m = {}; rows.forEach(function (r) { m[r[i]] = 1; }); return Object.keys(m); }
   opt('f-series', uniq(C.series).sort());
+  /* система трактора = рівень 1 без назви серії */
+  var SYS = [[/^Трансмісії/, 'Трансмісія'], [/^Передній міст/, 'Передній міст'], [/^Задній міст/, 'Задній міст'], [/^Рульова система/, 'Рульове й гальма'],
+    [/^Гідросистеми/, 'Гідросистема'], [/^Паливна система/, 'Паливна система'], [/^Навіска/, 'Навіска, ВОМ'], [/^Електросистеми/, 'Електросистема'], [/^Кабіна/, 'Кабіна й кузов']];
+  function sysOf(sub) { for (var i = 0; i < SYS.length; i++) if (SYS[i][0].test(sub)) return SYS[i][1]; return 'інше'; }
+  opt('f-sys', SYS.map(function (x) { return x[1]; }));
   opt('f-cc', uniq(C.cc).map(Number).sort(function (a, b) { return a - b; }), function (v) { return v + ' · ' + (U.CC[v] ? U.CC[v][0] : ''); });
   opt('f-ic', uniq(C.ic).sort());
 
@@ -143,12 +206,13 @@
     return h <= 2 ? '0-2' : h === 3 ? '3' : h <= 9 ? '4-9' : '10+';
   }
   function readFilters() {
-    F = { q: U.el('f-q').value.trim().toLowerCase(), series: U.el('f-series').value, cc: U.el('f-cc').value, ic: U.el('f-ic').value,
+    F = { q: U.el('f-q').value.trim().toLowerCase(), series: U.el('f-series').value, sys: U.el('f-sys').value, cc: U.el('f-cc').value, ic: U.el('f-ic').value,
       ret: U.el('f-ret').value, stock: U.el('f-stock').value, sales: U.el('f-sales').value, hits: U.el('f-hits').value };
   }
   function pass(r) {
     if (F.q && (r[C.name] + ' ' + r[C.subsystem] + ' ' + r[C.id8]).toLowerCase().indexOf(F.q) < 0) return false;
     if (F.series && r[C.series] !== F.series) return false;
+    if (F.sys && sysOf(r[C.subsystem]) !== F.sys) return false;
     if (F.cc !== '' && String(r[C.cc]) !== F.cc) return false;
     if (F.ic && r[C.ic] !== F.ic) return false;
     if (F.ret !== '' && String(r[C.ret]) !== F.ret) return false;
@@ -202,7 +266,7 @@
   U.el('prev').onclick = function () { page--; render(); };
   U.el('next').onclick = function () { page++; render(); };
 
-  var IDS = ['f-q', 'f-series', 'f-cc', 'f-ic', 'f-ret', 'f-stock', 'f-sales', 'f-hits'];
+  var IDS = ['f-q', 'f-series', 'f-sys', 'f-cc', 'f-ic', 'f-ret', 'f-stock', 'f-sales', 'f-hits'];
   function setAll(v) { IDS.forEach(function (id) { U.el(id).value = v[id] || ''; }); }
   U.el('presets').addEventListener('click', function (e) {
     var p = e.target.getAttribute('data-p'); if (!p) return;
