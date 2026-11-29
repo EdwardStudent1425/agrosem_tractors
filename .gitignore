@@ -25,3 +25,5 @@ regenerated_results/
 .vscode/
 ~$*
 *.tmp
+
+.lecture-materials
