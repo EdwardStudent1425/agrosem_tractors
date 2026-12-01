@@ -10,6 +10,21 @@
     "sku_for_80pct_units": 1255,
     "overlap_top_value_and_top_units": 325
   },
+  "robustness": {
+    "cells": 144,
+    "observed": 4,
+    "chance_mean": 2.1,
+    "chance_p95": 4.0,
+    "p_value": 0.134,
+    "group_feb_index": 1.88,
+    "group_feb_ci90": [
+      1.79,
+      1.97
+    ],
+    "robust_cells_total": 18,
+    "robust_cells_outside_jan_mar": 0,
+    "segments": 27
+  },
   "group_jan_mar_share_units_pct": 37.1,
   "group_jan_mar_share_value_pct": 37.0,
   "hits": {

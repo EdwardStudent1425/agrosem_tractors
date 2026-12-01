@@ -373,6 +373,89 @@ def coeff_by_month(attr, S, idx_by_family: dict, service: dict, L: int = 3, R: i
     return pd.DataFrame(rows)
 
 
+# ------------------------------------------- перевірка надійності сезонних відмінностей
+def robustness(attr, S, cohort, n_boot=600, seed=7):
+    """Які сезонні особливості сегментів можна вважати надійними, а які — шумом.
+
+    Для кожного сегмента й місяця рахуємо:
+      * індекс за кожен бюджетний рік у вартості й у штуках (стала когорта);
+      * частку бутстреп-вибірок SKU (n_boot), де місяць вище середнього в усі три роки;
+      * внесок найбільшої SKU й п'яти найбільших SKU у цю клітинку (концентрація).
+    «Надійно» = вище середнього в усі три роки в обох мірах, бутстреп >= 90% і одна SKU <= 25%.
+    Окремо: індекс лютого з 90% інтервалом проти лютого всієї групи, і «базова лінія» шуму:
+    скільки клітинок поза січнем–березнем були б вище середнього в усі три роки випадково
+    (місяці всередині кожного року перемішуються).
+    """
+    rng = np.random.default_rng(seed)
+    V = S.mul(attr["price"], axis=0)
+
+    def idx(a):
+        a = a.reshape(3, 12)
+        return a / a.mean(axis=1, keepdims=True)
+
+    def analyse(mask):
+        Xv = V[mask & cohort].to_numpy(dtype=float)
+        Xu = S[mask & cohort].to_numpy(dtype=float)
+        n = len(Xv)
+        iv, iu = idx(Xv.sum(axis=0)), idx(Xu.sum(axis=0))
+        hit, feb = np.zeros(12), []
+        for _ in range(n_boot):
+            w = np.bincount(rng.integers(0, n, n), minlength=n)
+            b = idx(w @ Xv)
+            hit += (b > 1).all(axis=0)
+            feb.append(b[:, 3].mean())
+        c = Xv.reshape(n, 3, 12).sum(axis=1)
+        tot = np.where(c.sum(axis=0) > 0, c.sum(axis=0), np.nan)
+        return dict(n=n, iv=iv, iu=iu, boot=hit / n_boot, feb=(np.percentile(feb, 5), np.percentile(feb, 95)),
+                    top1=c.max(axis=0) / tot, top5=np.sort(c, axis=0)[-5:].sum(axis=0) / tot)
+
+    ref = analyse(pd.Series(True, index=attr.index))
+    ref_feb = float(ref["iv"][:, 3].mean())
+    ref_lo, ref_hi = float(ref["feb"][0]), float(ref["feb"][1])
+    cells, feb_rows, perm_src = [], [], []
+    for dim in ("system", "cc_family", "price_band", "series"):
+        for g in sorted(attr[dim].unique()):
+            if (attr[dim].eq(g) & cohort).sum() < 30:
+                continue
+            r = analyse(attr[dim].eq(g))
+            if dim in ("system", "cc_family") and not str(g).startswith(("Двигун", "Фільтри", "Паси")):
+                perm_src.append(r["iv"])
+            for j, m in enumerate(FY_MONTHS):
+                av, au = bool((r["iv"][:, j] > 1).all()), bool((r["iu"][:, j] > 1).all())
+                robust = av and au and r["boot"][j] >= 0.9 and r["top1"][j] <= 0.25
+                cells.append(dict(dimension=dim, segment=g, cohort_sku=r["n"], month=m,
+                                  **{f"v_FY{2022 + y}": round(float(r["iv"][y, j]), 2) for y in range(3)},
+                                  **{f"u_FY{2022 + y}": round(float(r["iu"][y, j]), 2) for y in range(3)},
+                                  above_all_years_value=av, above_all_years_units=au,
+                                  bootstrap_share=round(float(r["boot"][j]), 2),
+                                  top1_sku_share=round(float(r["top1"][j]), 2), top5_sku_share=round(float(r["top5"][j]), 2),
+                                  robust=robust))
+            fm = float(r["iv"][:, 3].mean())
+            # відрізняється від групи, лише якщо 90% інтервали сегмента й групи не перетинаються
+            verdict = "сильніший" if r["feb"][0] > ref_hi else "слабший" if r["feb"][1] < ref_lo else "не відрізняється"
+            feb_rows.append(dict(dimension=dim, segment=g, cohort_sku=r["n"], feb_index_value=round(fm, 2),
+                                 ci90_low=round(float(r["feb"][0]), 2), ci90_high=round(float(r["feb"][1]), 2),
+                                 group_feb=round(ref_feb, 2), vs_group=verdict,
+                                 top1_sku_share=round(float(r["top1"][3]), 2), top5_sku_share=round(float(r["top5"][3]), 2)))
+    nw = [i for i in range(12) if i not in (2, 3, 4)]
+    obs = sum(int((iv[:, nw] > 1).all(axis=0).sum()) for iv in perm_src)
+    sim = []
+    for _ in range(4000):
+        t = 0
+        for iv in perm_src:
+            q = np.array([rng.permutation(row[nw]) for row in iv])
+            t += int((q > 1).all(axis=0).sum())
+        sim.append(t)
+    cells = pd.DataFrame(cells)
+    nonwinter = cells[~cells["month"].isin(["січ", "лют", "бер"])]
+    base = dict(cells=len(perm_src) * 9, observed=obs, chance_mean=round(float(np.mean(sim)), 1),
+                chance_p95=float(np.percentile(sim, 95)), p_value=round(float(np.mean(np.array(sim) >= obs)), 3),
+                group_feb_index=round(ref_feb, 2), group_feb_ci90=[round(float(x), 2) for x in ref["feb"]],
+                robust_cells_total=int(cells["robust"].sum()), robust_cells_outside_jan_mar=int(nonwinter["robust"].sum()),
+                segments=int(cells[["dimension", "segment"]].drop_duplicates().shape[0]))
+    return cells, pd.DataFrame(feb_rows), base
+
+
 # ---------------------------------------------------------------- графіки
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
@@ -555,7 +638,13 @@ def main():
                     mon_rows.append(dict(dimension=dim, segment=gname, base=base, measure=measure,
                                          sku=int(mask.sum()), **dict(zip(labels, vals))))
     pd.DataFrame(mon_rows).to_csv(OUT / "monthly_by_segment.csv", index=False, encoding="utf-8-sig")
+
+    # Які сезонні відмінності надійні, а які — шум (див. robustness)
+    rob_cells, rob_feb, rob_base = robustness(attr, S, cohort)
+    rob_cells.to_csv(OUT / "robustness_cells.csv", index=False, encoding="utf-8-sig")
+    rob_feb.to_csv(OUT / "robustness_feb.csv", index=False, encoding="utf-8-sig")
     seas.to_csv(OUT / "seasonality_by_segment.csv", index=False, encoding="utf-8-sig")
+    summary["robustness"] = rob_base
     summary["group_jan_mar_share_units_pct"] = round(100 * all_u[["січ", "лют", "бер"]].sum() / 12, 1)
     summary["group_jan_mar_share_value_pct"] = round(100 * all_v[["січ", "лют", "бер"]].sum() / 12, 1)
 

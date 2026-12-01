@@ -62,6 +62,48 @@ def scope(out):
     return d
 
 
+def robust_data():
+    """Результати перевірки надійності сезонних відмінностей для сторінки 3a."""
+    ob, oe = HERE / "out", HERE / "out_with_engines"
+    base = json.loads((ob / "summary.json").read_text(encoding="utf-8"))["robustness"]
+    ref, lo, hi = base["group_feb_index"], base["group_feb_ci90"][0], base["group_feb_ci90"][1]
+    feb_b, cells_b = rd(ob / "robustness_feb.csv"), rd(ob / "robustness_cells.csv")
+    feb_e, cells_e = rd(oe / "robustness_feb.csv"), rd(oe / "robustness_cells.csv")
+
+    def rob_feb(cells, dim, seg):
+        c = cells[(cells["dimension"] == dim) & (cells["segment"] == seg) & (cells["month"] == "лют")]
+        return bool(c["robust"].iloc[0])
+
+    feb = []
+    for _, r in feb_b.iterrows():
+        feb.append(dict(dim=r["dimension"], seg=r["segment"], n=int(r["cohort_sku"]), feb=r["feb_index_value"],
+                        lo=r["ci90_low"], hi=r["ci90_high"], vs=r["vs_group"], top1=r["top1_sku_share"],
+                        robust=rob_feb(cells_b, r["dimension"], r["segment"])))
+    ext = feb_e[(feb_e["dimension"] == "system") & feb_e["segment"].str.startswith(("Двигун", "Фільтри", "Паси"))]
+    for _, r in ext.iterrows():
+        vs = "сильніший" if r["ci90_low"] > hi else "слабший" if r["ci90_high"] < lo else "не відрізняється"
+        feb.append(dict(dim="extended", seg=r["segment"], n=int(r["cohort_sku"]), feb=r["feb_index_value"],
+                        lo=r["ci90_low"], hi=r["ci90_high"], vs=vs, top1=r["top1_sku_share"],
+                        robust=rob_feb(cells_e, "system", r["segment"])))
+    # особливості, які ми раніше вважали стійкими: (розріз, сегмент, місяць, джерело)
+    want = [("system", "Електросистема", "кві"), ("system", "Електросистема", "тра"), ("system", "Електросистема", "вер"),
+            ("system", "Кабіна й кузов", "вер"), ("cc_family", "12/13 Простій, <2 год", "тра"), ("cc_family", "12/13 Простій, <2 год", "сер"),
+            ("system", "Задній міст", "лис"), ("cc_family", "11 ТО й витратні", "лис"), ("system", "Паливна система", "лис"),
+            ("system", "Трансмісія", "жов"), ("system", "Фільтри для тракторів", "кві"), ("system", "Фільтри для тракторів", "сер")]
+    claims = []
+    for dim, seg, m in want:
+        df = cells_e if seg.startswith("Фільтри") else cells_b
+        r = df[(df["dimension"] == dim) & (df["segment"] == seg) & (df["month"] == m)].iloc[0]
+        claims.append(dict(key=f"{dim}:{seg}", seg=seg, month=m, v=[r["v_FY2022"], r["v_FY2023"], r["v_FY2024"]],
+                           u=[r["u_FY2022"], r["u_FY2023"], r["u_FY2024"]], boot=r["bootstrap_share"],
+                           top1=r["top1_sku_share"], robust=bool(r["robust"])))
+    outside = cells_e[cells_e["robust"] & ~cells_e["month"].isin(["січ", "лют", "бер"]) & (cells_e["dimension"] == "system")]
+    outside = [dict(seg=r["segment"], month=r["month"], v=[r["v_FY2022"], r["v_FY2023"], r["v_FY2024"]],
+                    u=[r["u_FY2022"], r["u_FY2023"], r["u_FY2024"]], boot=r["bootstrap_share"], top1=r["top1_sku_share"])
+               for _, r in outside.iterrows()]
+    return {"baseline": base, "feb": feb, "claims": claims, "outside": outside}
+
+
 def seasonality_js():
     """html/data/seasonality_v2.js — помісячні ряди сегментів для сторінки 3a."""
     labels = {"all": "Група", "system": "Система трактора", "cc_family": "Критичність (Critical Code)",
@@ -132,7 +174,7 @@ def seasonality_js():
                          "sku": int(p[p["measure"] == "штуки"]["sku"].sum())}
         segs.append({"key": key, "label": total_label, "group": group, **tot})
     js = "window.AGRO = window.AGRO || {};\nwindow.AGRO.seas2 = " + json.dumps(
-        {"months": months, "segs": segs}, ensure_ascii=False) + ";\n"
+        {"months": months, "segs": segs, "robust": robust_data()}, ensure_ascii=False, default=float) + ";\n"
     (HERE.parent / "html" / "data" / "seasonality_v2.js").write_text(js, encoding="utf-8")
     print("seasonality_v2.js", len(js) // 1024, "KB")
 
